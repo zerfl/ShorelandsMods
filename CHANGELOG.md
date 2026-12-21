@@ -4,6 +4,58 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A mod states the host version it needs in its
 `mod.xml` (`needs_host`).
 
+## [0.4.0] - 2026-12-21
+
+Checked on the game's 0.70c. One change a sound pack notices: rain sounds no longer play while it snows (see
+Changed). Everything else only adds.
+
+### Added
+
+- **Server and info lines.** `OnServerMessage( msg )` gets every server and info line the game shows in chat
+  (inventory full, a koi sold, announcements, fishing outcomes ...) as `{ key, style, text, args }`: its key, its
+  style (`"info"`, `"success"`, `"warning"`, `"error"`), its text without colours and its values
+  (`msg.args.price`). A fishing outcome arrives after the moment is over, like the game's own line.
+- **Message sounds without Lua.** `sounds/msg_<key>` plays with that line, `msg_style_<style>` with every line of
+  that style that has no sound of its own. `_names.txt` lists every key with its values, the line and its style
+  in `[messages]`.
+- **Game menus.** `InventoryIsOpen()`, `MenuIsOpen( name )`, `MenuGetOpen()` and `OnMenuOpened( name )` /
+  `OnMenuClosed( name )` for the game's windows: inventory, profile, profile_koi, koi_statue, pet_statue,
+  offering, offering_results, shop, travel, island, inspect, koi_market, trade, dialog, settings (`other` for a
+  window newer than the host). A mod's own windows never count.
+- **Menu sounds without Lua.** `sounds/menu_open_<menu>` and `menu_close_<menu>`, with `menu_open` / `menu_close`
+  for every menu that has no file of its own.
+- **Someone's CosmiKoi.** When you open the CosmiKoi list on a profile, `OnProfileKoiShown( player, koi )` gets
+  that list as `{ [koi id] = count }`, and `ProfileKoiGet()` gives it while the window is open. A mod cannot ask
+  for a list itself.
+- **The ground and footsteps.** `PlayerGetGround()` says what your character stands on (`grass`, `snow`, `sand`,
+  `dirt`, `tilled`, `wood`, `stone`, `ice`, `other`), `OnGroundChanged( ground )` when it changes. With each step
+  of your own character, in time with the walk, `sounds/step_<ground>` plays (or `sounds/step` for any ground
+  without its own file) and `OnStep( ground )` is called. `_names.txt` lists the grounds in `[grounds]`.
+- **Snow.** `WeatherGet()` and `OnWeatherChanged( weather )`: `"clear"`, `"rain"` or `"snow"`, as it looks.
+  `snow_start`, `snow_stop` and `snow_loop` play while it snows.
+- **Several sounds for one event.** A folder `sounds/<event>/` of `.ogg`/`.wav` files plays one of them at random
+  each time, never the same one twice in a row; a loop picks one each time it starts. `/mods <id>` and the Mods
+  page show the folder as one line with its number of files; `/preview <mod> <event>` plays one and names it,
+  `/preview <mod> sounds/<event>/<file>` plays that one.
+- `/try <mod>` shortcuts: `msg <KEY> [name=value ...]`, `menu <name> [closed]`,
+  `profilekoi <name> <koi id>[x<count>] ...`, `ground <ground>`, `step [ground]`, `snow`, `snow stop` and
+  `melting`. `rain` and `snow` call `OnRainChanged` and `OnWeatherChanged`, as the real weather does.
+- **Six new example mods.** `cozy_sounds` (footsteps that change with the ground, four of each, sounds for the
+  game's menus, a few server lines and snow; sounds only), `sales_ledger` (every koi you sold with buyer, price
+  and totals, `/sales`, `sales.txt` for OBS), `koi_compare` (another player's CosmiKoi against yours: what you
+  lack and your spares), `server_alerts` (announcements, a shutdown countdown, a notice when a visitor arrives,
+  merchant and `/unstuck` countdowns), `fishing_journal` (catches, spooked fish and fish that got away, counted
+  after the fact, `/journal`) and `step_counter` (steps per ground in a panel that hides while a game menu is
+  open, `/steps`).
+
+### Changed
+
+- **Rain sounds no longer play while it snows.** While the rain looks like snow, `snow_start`, `snow_stop` and
+  `snow_loop` play instead of `rain_*`, so a sound pack made for 0.3 is quiet in the snow until it adds `snow_`
+  files. `WeatherIsRaining` and `OnRainChanged` are unchanged: they still say it rains while it snows.
+- Falling through melting ice reads as the activity `"melting"` (0.3.1 read it as `"idle"`).
+- `OnChatMessage` still gets no server or info lines; its description now points to `OnServerMessage`.
+
 ## [0.3.1] - 2026-12-21
 
 Checked on the game's 0.70c.
