@@ -421,6 +421,8 @@ The game has no sounds; a mod adds them. A file in `sounds/` named after an even
 | `ui_open`, `ui_close` | a mod's window opens / closes |
 | `msg_<key>` (`msg_inventory_full`, `msg_market_sold`, ...) | that server or info line shows in chat; the keys are in `_names.txt` under `[messages]` |
 | `msg_style_info`, `msg_style_success`, `msg_style_warning`, `msg_style_error` | any server or info line of that style that has no `msg_<key>` sound of its own |
+| `step_grass`, `step_snow`, `step_sand`, `step_dirt`, `step_tilled`, `step_wood`, `step_stone`, `step_ice`, `step_other` | each step you walk on that ground (see [Footsteps](#ground)) |
+| `step` | each step on a ground your mod has no `step_` file for |
 
 **Snow.** The server has one weather, rain, and may show it as snow. While it looks like snow, the snow sounds play
 and the rain sounds do not; a sound pack without `snow_` files is quiet then. When the look changes while it keeps
@@ -467,6 +469,54 @@ If your mod has both `sounds/chat.ogg` and `sounds/chat/`, the folder is used an
 folder inside the folder is not read. The Mods page and `/mods <mod>` show the folder as one line with its number of
 files (`sounds/chat/: applied (3 files, one at random each time)`). **Play** and `/preview <mod> chat` play one of
 them and say which; `/preview <mod> sounds/chat/b.ogg` plays that one.
+
+## Footsteps and the ground {#ground}
+
+The game has no footsteps; the host makes them for your own character. Each time a foot touches the ground while
+you walk (about 3.5 times a second, in time with the walk), `sounds/step_<ground>` plays for the ground under you,
+or `sounds/step` when your mod has no file for that ground. Drop in `step_grass.ogg`, `step_snow.ogg` and
+`step_wood.ogg` and walking from the town's snow onto a pier sounds different, without a line of Lua. Make step
+sounds very short (under 0.3 s) and quiet: you hear hundreds of them.
+
+The grounds, as `PlayerGetGround()` gives them:
+
+| Ground | What it is |
+|---|---|
+| `grass` | grass |
+| `snow` | snow (the winter shores, Snow Island) |
+| `sand` | beaches |
+| `dirt` | earth, the soil before you till it, cave and house floors of earth |
+| `tilled` | your tilled soil |
+| `wood` | piers and wooden floors |
+| `stone` | paved paths, pond rims, volcanic rock |
+| `ice` | the ice blocks of Snow Island |
+| `other` | a tile the host does not know yet (after a game update) |
+
+`_names.txt` lists them in `[grounds]`. Other players' steps and grounds stay unknown to mods.
+
+In Lua, `OnGroundChanged(ground)` is called when what you stand on changes (not for every tile) and with the first
+ground when you arrive in the world, and `OnStep(ground)` with each step:
+
+```lua sample=steps file=init.lua
+local steps = {}
+
+local function show()
+  local ground = PlayerGetGround()  -- nil at the main menu
+  HudText("steps", (ground or "not in the world") .. ": " .. (steps[ground] or 0) .. " steps")
+end
+show()
+
+function OnStep(ground)
+  steps[ground] = (steps[ground] or 0) + 1
+  show()
+end
+
+function OnGroundChanged(ground)
+  show()
+end
+```
+
+`/try <mod> ground snow` calls `OnGroundChanged("snow")`, `/try <mod> step wood` calls `OnStep("wood")`.
 
 ## Cues: fishing moments {#cues}
 
@@ -1089,8 +1139,8 @@ WalletGetCurrency() -> currency:number|nil  -- your currency (the number on the 
 Search for a word of what you want to do (`koi`, `wallet`, `chat`, `window`), not for a function name you guess.
 
 `_names.txt` has a section per kind of file: `[textures]` (name, then size), `[items]` (id, size, name), `[koi]`
-(id, name), `[sounds]`, `[cues]` and `[messages]` (every server and info line: its key, its values, the line and
-its style). To find the id of an item or koi, search for its name.
+(id, name), `[sounds]`, `[grounds]`, `[cues]` and `[messages]` (every server and info line: its key, its values,
+the line and its style). To find the id of an item or koi, search for its name.
 
 ## When something goes wrong {#wrong}
 

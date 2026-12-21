@@ -127,6 +127,16 @@ function OnActivityChanged(activity)
   update_demo()
 end
 
+-- What you stand on changed: "grass", "snow", "sand", "dirt", "tilled", "wood", "stone", "ice" or "other".
+function OnGroundChanged(ground)
+  event("OnGroundChanged: " .. ground)
+end
+
+-- One of your feet touched the ground while you walk (about 3.5 times a second); ground as above. For a step sound
+-- you need no Lua: sounds/step_grass.ogg and so on play by themselves.
+-- function OnStep(ground)
+-- end
+
 -- Your wallet changed: the new currency and CITB, and the change of each (a purchase gives a negative
 -- currency_change). Also when only the koi in your statue changed (both changes 0).
 function OnWalletChanged(currency, citb, currency_change, citb_change)

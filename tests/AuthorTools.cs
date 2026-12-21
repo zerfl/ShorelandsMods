@@ -586,6 +586,8 @@ CommandRegister('try', 'mine')
                     "OnPlayerReady",
                     "OnZoneChanged",
                     "OnActivityChanged",
+                    "OnGroundChanged",
+                    "OnStep",
                     "OnChatMessage",
                     "OnRainChanged",
                     "OnWeatherChanged",
@@ -615,7 +617,7 @@ CommandRegister('try', 'mine')
             .Where(e => !Try("all " + e).Contains(" ran ("))
             .ToList();
         Check(
-            everything.Count == 16 && broken.Count == 0,
+            everything.Count == 18 && broken.Count == 0,
             "the example of every shortcut (the Mods page lists them) works",
             string.Join(", ", broken)
         );

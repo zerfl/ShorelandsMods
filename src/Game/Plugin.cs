@@ -52,7 +52,8 @@ namespace ShorelandsMods.Game
             commands = new GameCommands(harmony, text => Logger.LogError(text));
             var areas = CoreAreas.Create(commands);
             areas.Add(new ChatArea(env, harmony));
-            areas.Add(new PlayerArea());
+            var player = new PlayerArea();
+            areas.Add(player);
             areas.Add(new WalletArea());
             areas.Add(new InventoryArea(harmony));
             areas.Add(new DataTablesArea());
@@ -63,6 +64,7 @@ namespace ShorelandsMods.Game
             Audio = new AudioOut(this, root);
             areas.Add(new SoundArea(Audio));
             areas.Add(new MessageArea(new GameMessages(harmony, text => Logger.LogError(text))));
+            areas.Add(new GroundArea(new GroundSource(() => player.Ready, text => Logger.LogWarning(text))));
             Art = new ArtStage(harmony);
             areas.Add(Art);
             areas.Add(new ArtArea(Art));

@@ -188,6 +188,7 @@ namespace ShorelandsMods.Core
         {
             "Lifecycle",
             "Player",
+            "Ground",
             "Output",
             "Notices",
             "Settings",

@@ -27,6 +27,7 @@ namespace ShorelandsMods.Core
             .Concat(Zones.Select(z => "zone_" + z))
             .Concat(Zones.Select(z => "music_" + z))
             .Concat(Zones.Select(z => "music_" + z + "_night"))
+            .Concat(Grounds.StepSounds)
             .ToArray();
 
         // A sound name: an event above, or with the game's message table a msg_ name (messages: null while unknown).

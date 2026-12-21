@@ -280,6 +280,9 @@ namespace ShorelandsMods.Core.Areas
             Event(pack?.WinnerValue(own) != null ? own : MessageTable.StyleSound(style));
         }
 
+        // Whether a mod's sounds/ has a file for the name, so an event can fall back to a more general one.
+        public bool HasPackSound(string name) => pack?.WinnerValue(name) != null;
+
         // Where the player is, for the music; null outside the world.
         public void SetZone(string z) => zone = z;
 

@@ -76,6 +76,8 @@ namespace ShorelandsMods.Core.Areas
                 ("OnPlayerReady", "ready"),
                 ("OnZoneChanged", string.Join(", ", Zones)),
                 ("OnActivityChanged", string.Join(", ", Activities)),
+                ("OnGroundChanged", "ground <ground>"),
+                ("OnStep", "step [ground]"),
                 ("OnChatMessage", "whisper <name> <text>, chat <name> <text>, global <name> <text>"),
                 (weather, "rain, rain stop, snow, snow stop"),
                 ("OnLightChanged", "day, night, light <0 to 1>"),
@@ -111,7 +113,9 @@ namespace ShorelandsMods.Core.Areas
                 .Replace("<id> [count]", "101")
                 .Replace("<window id>", "main")
                 .Replace("<KEY> [name=value ...]", "INVENTORY_FULL")
-                .Replace(" [seconds]", "");
+                .Replace(" [seconds]", "")
+                .Replace("ground <ground>", "ground snow")
+                .Replace("step [ground]", "step wood");
         }
 
         // null plan: the problem says why, in a sentence for chat.
@@ -133,6 +137,8 @@ namespace ShorelandsMods.Core.Areas
                 plan = Call("OnZoneChanged", word);
             else if (Activities.Contains(word))
                 plan = Call("OnActivityChanged", word);
+            else if (word == "ground" || word == "step")
+                (plan, problem) = Ground(word, words);
             else if (ChatTypes.TryGetValue(word, out var type))
                 (plan, problem) = Chat(word, type, words, what);
             else if (word == "rain" || word == "snow")
@@ -221,6 +227,18 @@ namespace ShorelandsMods.Core.Areas
                 return Ok(weather);
             rain.Then = weather;
             return Ok(rain);
+        }
+
+        // ground <name> (OnGroundChanged), step [name] (OnStep, grass when left out).
+        static (TryPlan, string) Ground(string word, List<string> words)
+        {
+            string g =
+                words.Count == 2 ? words[1].ToLowerInvariant()
+                : words.Count == 1 && word == "step" ? "grass"
+                : null;
+            if (g != null && Grounds.IsGround(g))
+                return Ok(Call(word == "ground" ? "OnGroundChanged" : "OnStep", g));
+            return No(word + " takes a ground: " + string.Join(", ", Grounds.All) + ", like " + word + " snow");
         }
 
         static (TryPlan, string) Chat(string word, string type, List<string> words, string what)

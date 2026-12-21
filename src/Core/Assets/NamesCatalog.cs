@@ -146,6 +146,10 @@ namespace ShorelandsMods.Core
                 foreach (var style in MessageTable.Styles)
                     sb.Append(MessageTable.StyleSound(style)).Append('\n');
             }
+            sb.Append("\n[grounds] what PlayerGetGround gives; sounds/step_<ground> plays on it, else sounds/step. ")
+                .Append("ground<TAB>what reads as it\n");
+            foreach (var g in Grounds.All)
+                sb.Append(g).Append('\t').Append(GroundNote(g)).Append('\n');
             sb.Append("\n[cues] cues/<slot>.png (a strip of frames) and/or cues/<slot>.ogg or .wav. ")
                 .Append("slot<TAB>what the game draws then\n");
             foreach (var s in AssetNames.CueSlots)
@@ -179,6 +183,22 @@ namespace ShorelandsMods.Core
             kind == "RawText" ? "text"
             : kind == "Duration" ? "seconds"
             : (kind ?? "").ToLowerInvariant();
+
+        static string GroundNote(string ground)
+        {
+            switch (ground)
+            {
+                case "tilled":
+                    return "your tilled soil";
+                case "ice":
+                    return "the ice blocks of Snow Island";
+                case Grounds.Other:
+                    return "a tile the host does not know yet";
+                default:
+                    int n = Grounds.TileCount(ground);
+                    return n + (n == 1 ? " tile" : " tiles");
+            }
+        }
 
         static string OneLine(string s) => (s ?? "").Replace('\n', ' ').Replace('\r', ' ').Replace('\t', ' ');
 
