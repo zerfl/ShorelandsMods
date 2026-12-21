@@ -1,0 +1,8 @@
+<Mod
+  name="Server alerts"
+  description="Admin announcements as a notice with a chime, a countdown to a server shutdown, a doorbell when someone arrives on your island, and countdowns for merchant and /unstuck waits."
+  version="1.0.0"
+  author="ShorelandsMods examples"
+  made_for_game="0.70c"
+  needs_host="0.4.0"
+/>
