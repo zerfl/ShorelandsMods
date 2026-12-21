@@ -200,6 +200,7 @@ namespace ShorelandsMods.Core
             "Colours",
             "Wallet",
             "Inventory",
+            "Game menus",
             "Data tables",
             "World",
             "Offerings",

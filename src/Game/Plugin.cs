@@ -56,6 +56,8 @@ namespace ShorelandsMods.Game
             areas.Add(player);
             areas.Add(new WalletArea());
             areas.Add(new InventoryArea(harmony));
+            var gameMenus = new GameMenus(harmony, () => player.Ready, text => Logger.LogError(text));
+            areas.Add(gameMenus.Area = new MenuArea(gameMenus));
             areas.Add(new DataTablesArea());
             areas.Add(new WorldArea());
             areas.Add(new OfferingArea(harmony));

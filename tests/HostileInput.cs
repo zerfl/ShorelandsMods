@@ -267,6 +267,7 @@ function OnItemTooltip() return BIG end
         ("ChatHighlight long colour", "ChatHighlight('x', BIG)"),
         ("ChatSetTimestamps long format", "ChatSetTimestamps(BIG)"),
         ("CommandRegister long name", "CommandRegister(BIG, BIG)"),
+        ("MenuIsOpen long name", "MenuIsOpen(BIG)"),
         ("SoundPlay long path", "SoundPlay(BIG)"),
         ("SoundLoop long id and path", "SoundLoop(BIG, BIG)"),
         ("ExportText long text", "ExportText('a', BIG)"),
@@ -294,7 +295,7 @@ function OnItemTooltip() return BIG end
     // chat line each).
     static void HostileArguments()
     {
-        using var rig = new Rig(new SoundArea(new FakeAudio()));
+        using var rig = new Rig(new SoundArea(new FakeAudio()), new MenuArea(new FakeMenus()));
         rig.Mod(
             "hostile",
             HostilePrelude

@@ -97,6 +97,8 @@ namespace ShorelandsMods.Core.Areas
                 ("OnItemTooltip", "tooltip <item id>"),
                 ("OnWindowClosed", "closed <window id>"),
                 ("OnServerMessage", MessageWords),
+                ("OnMenuOpened", "menu <name>"),
+                ("OnMenuClosed", "menu <name> closed"),
             };
             return all.Where(s => s.Item1 == weather ? weather.Length > 0 : has(s.Item1)).ToList();
         }
@@ -113,6 +115,7 @@ namespace ShorelandsMods.Core.Areas
                 .Replace("<id> [count]", "101")
                 .Replace("<window id>", "main")
                 .Replace("<KEY> [name=value ...]", "INVENTORY_FULL")
+                .Replace("menu <name>", "menu inventory")
                 .Replace(" [seconds]", "")
                 .Replace("ground <ground>", "ground snow")
                 .Replace("step [ground]", "step wood");
@@ -179,6 +182,8 @@ namespace ShorelandsMods.Core.Areas
                     words.Count >= 2
                         ? Ok(Call("OnWindowClosed", rest, true))
                         : No("closed needs the window's id, like closed main");
+            else if (word == "menu")
+                (plan, problem) = Menu(words);
             else
                 return No("\"" + first + "\" is nothing /try knows");
             if (plan == null)
@@ -309,6 +314,22 @@ namespace ShorelandsMods.Core.Areas
             var plan = Call("OnServerMessage", msg.ToLua());
             plan.Shown = "OnServerMessage(" + msg.Show() + ")";
             return Ok(plan);
+        }
+
+        static (TryPlan, string) Menu(List<string> words)
+        {
+            if (
+                words.Count < 2
+                || words.Count > 3
+                || (words.Count == 3 && words[2] != "closed")
+                || Array.IndexOf(MenuNames.All, words[1]) < 0
+            )
+                return No(
+                    "menu takes a game menu's name, and closed to close it, like menu shop or menu shop closed; the "
+                        + "names are "
+                        + string.Join(", ", MenuNames.All)
+                );
+            return Ok(Call(words.Count == 3 ? "OnMenuClosed" : "OnMenuOpened", words[1]));
         }
 
         static (TryPlan, string) Key(List<string> words, ITryFacts facts)

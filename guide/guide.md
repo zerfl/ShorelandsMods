@@ -423,6 +423,8 @@ The game has no sounds; a mod adds them. A file in `sounds/` named after an even
 | `msg_style_info`, `msg_style_success`, `msg_style_warning`, `msg_style_error` | any server or info line of that style that has no `msg_<key>` sound of its own |
 | `step_grass`, `step_snow`, `step_sand`, `step_dirt`, `step_tilled`, `step_wood`, `step_stone`, `step_ice`, `step_other` | each step you walk on that ground (see [Footsteps](#ground)) |
 | `step` | each step on a ground your mod has no `step_` file for |
+| `menu_open_inventory`, `menu_close_inventory` (and the other [game menus](#menus)) | that game menu opens / closes |
+| `menu_open`, `menu_close` | any game menu opens / closes that has no file of its own above |
 
 **Snow.** The server has one weather, rain, and may show it as snow. While it looks like snow, the snow sounds play
 and the rain sounds do not; a sound pack without `snow_` files is quiet then. When the look changes while it keeps
@@ -1070,6 +1072,46 @@ A name is lower case letters, digits and `_`. Names the game, the server or anot
 with a chat line. A command is typed with its slash (see [Typing commands](#commands)); it runs on your computer
 only, and the game's suggestion box lists it as soon as the mod has registered it. The host's own commands:
 `/mods`, `/mods <mod>`, `/mods off <mod>`, `/mods on <mod>`, `/reloadmods`, `/inspect`, `/export`, `/preview`, `/try`.
+
+## Game menus {#menus}
+
+`InventoryIsOpen()` is true while your bag is open. The game's other windows have names too, and your mod's
+`OnMenuOpened( name )` and `OnMenuClosed( name )` are called when one opens or closes:
+
+| Name | The game's window |
+|---|---|
+| `inventory` | your bag |
+| `profile`, `profile_koi` | a player's profile, and the CosmiKoi list you open on it |
+| `koi_statue`, `pet_statue` | the CosmiKoi statue, the pet statue |
+| `offering`, `offering_results` | the offering window, a round's results |
+| `shop` | a merchant's shop |
+| `travel` | the boat's list of islands |
+| `island` | your island's panel |
+| `inspect` | another player's bag |
+| `koi_market` | selling a koi at the market |
+| `trade` | a trade |
+| `dialog` | a question from the game or the server: a trade or visit request, a confirmation |
+| `settings` | the settings menu |
+| `other` | a game window newer than your ShorelandsMods |
+
+`MenuIsOpen( name )` says whether one is open, `MenuGetOpen()` lists the open ones, oldest first. Your mod's own
+windows never count. A clock that hides while any game menu is open:
+
+```lua sample=menus file=init.lua
+local function show()
+  HudText("clock", os.date("%H:%M"), { anchor = "bottom_right" })
+  local open = MenuGetOpen()
+  HudShow("clock", open ~= nil and #open == 0)
+end
+show()
+TimerEvery(1, show)
+
+function OnMenuOpened(name) show() end
+function OnMenuClosed(name) show() end
+```
+
+A sound for a menu needs no Lua: `sounds/menu_open_inventory.ogg` (see [sounds](#sounds)). Try the callbacks with
+`/try <mod> menu shop` and `/try <mod> menu shop closed`.
 
 ## Notices, timers, sounds, text files {#more}
 

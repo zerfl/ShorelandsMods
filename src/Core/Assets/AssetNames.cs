@@ -23,7 +23,11 @@ namespace ShorelandsMods.Core
             "snow_loop",
             "ui_open",
             "ui_close",
+            "menu_open",
+            "menu_close",
         }
+            .Concat(MenuNames.All.Select(m => "menu_open_" + m))
+            .Concat(MenuNames.All.Select(m => "menu_close_" + m))
             .Concat(Zones.Select(z => "zone_" + z))
             .Concat(Zones.Select(z => "music_" + z))
             .Concat(Zones.Select(z => "music_" + z + "_night"))

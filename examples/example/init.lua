@@ -197,6 +197,16 @@ function OnOfferingRoundStarted(seconds)
   event("OnOfferingRoundStarted: " .. TextDuration(seconds) .. " to offer")
 end
 
+-- A game menu opened or closed: "inventory", "shop", "profile", "settings" ... (the guide lists them). Your own
+-- mod windows never count. InventoryIsOpen() and MenuGetOpen() tell what is open now.
+function OnMenuOpened(name)
+  event("OnMenuOpened: " .. name)
+end
+
+function OnMenuClosed(name)
+  event("OnMenuClosed: " .. name)
+end
+
 -- Ten times a second; seconds since the last time (about 0.1). Keep it small: read, compare, update on a change.
 -- function OnTick(seconds)
 -- end

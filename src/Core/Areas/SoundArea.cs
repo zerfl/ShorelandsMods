@@ -283,6 +283,9 @@ namespace ShorelandsMods.Core.Areas
         // Whether a mod's sounds/ has a file for the name, so an event can fall back to a more general one.
         public bool HasPackSound(string name) => pack?.WinnerValue(name) != null;
 
+        // The general sound plays when no mod has a file for the specific one (menu_open for menu_open_shop).
+        public void Event(string name, string fallback) => Event(HasPackSound(name) ? name : fallback);
+
         // Where the player is, for the music; null outside the world.
         public void SetZone(string z) => zone = z;
 
