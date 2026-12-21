@@ -11,6 +11,7 @@ namespace ShorelandsMods.Core
             {
                 case "IDLE":
                 case "IDLE_BLOCKING":
+                case "DEAD":
                     return "idle";
                 case "WALKING":
                     return "walking";
