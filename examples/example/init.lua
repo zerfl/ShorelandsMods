@@ -120,7 +120,8 @@ function OnZoneChanged(zone)
   update_demo()
 end
 
--- What you are doing changed: "idle", "walking", "farming", "fishing" or "talking".
+-- What you are doing changed: "idle", "walking", "farming", "fishing", "talking" or "melting" (you fell through
+-- melting ice).
 function OnActivityChanged(activity)
   event("OnActivityChanged: " .. activity)
   update_demo()

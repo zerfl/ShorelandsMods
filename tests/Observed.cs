@@ -4,7 +4,7 @@ using System.Linq;
 using ShorelandsMods.Core;
 using ShorelandsMods.Core.Ui;
 
-// What the host observes for mods: wallet changes, offering rounds, item gains.
+// What the host observes for mods: wallet changes, offering rounds, item gains, activity.
 static partial class Program
 {
     static void WalletChanges()
@@ -76,5 +76,26 @@ static partial class Program
         g.Update(6, false, Count);
         items[(3, 0)] = 2;
         Check(g.Update(7, true, Count) == null, "after a relogin the items are the baseline again");
+    }
+
+    // Falling through melting ice (the game's DEAD state) is "melting" until the game's state moves on.
+    static void MeltingActivity()
+    {
+        var spy = new SpyArea();
+        using var rig = new Rig(spy);
+        rig.Mod("a", "function OnActivityChanged(a) Out(a) end");
+        rig.Start();
+        var w = new ActivityWatch();
+        w.Reset("WALKING");
+        foreach (var st in new[] { "WALKING", "DEAD", "DEAD" })
+            w.Next(rig.Host, st);
+        string melting = w.Now;
+        foreach (var st in new[] { "IDLE", "WALKING" })
+            w.Next(rig.Host, st);
+        Check(
+            melting == "melting" && string.Join("|", spy.Out) == "melting|idle|walking",
+            "melting once, then idle and walking as the game's state moves on",
+            string.Join("|", spy.Out)
+        );
     }
 }

@@ -55,16 +55,12 @@ static partial class Program
             }
         )
             Check(Activities.Fold(st) == "fishing", "every fishing step is \"fishing\": " + st);
-        Check(
-            Activities.Fold("IDLE") == "idle"
-                && Activities.Fold("IDLE_BLOCKING") == "idle"
-                && Activities.Fold("DEAD") == "idle",
-            "idle states"
-        );
+        Check(Activities.Fold("IDLE") == "idle" && Activities.Fold("IDLE_BLOCKING") == "idle", "idle states");
         Check(
             Activities.Fold("WALKING") == "walking"
                 && Activities.Fold("ACTION_HOEING") == "farming"
-                && Activities.Fold("ACTION_DIALOGUE") == "talking",
+                && Activities.Fold("ACTION_DIALOGUE") == "talking"
+                && Activities.Fold("DEAD") == "melting",
             "other activities"
         );
         Check(Activities.Fold("ACTION_REEL_NEW") == null, "an unknown state is not guessed (no fishing->idle leak)");

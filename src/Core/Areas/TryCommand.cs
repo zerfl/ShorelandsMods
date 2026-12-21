@@ -47,7 +47,7 @@ namespace ShorelandsMods.Core.Areas
         public const int RoundSeconds = 600;
 
         static readonly string[] Zones = { "town", "playerland", "holyland", "frontierisland", "snowisland" };
-        static readonly string[] Activities = { "idle", "walking", "farming", "fishing", "talking" };
+        static readonly string[] Activities = { "idle", "walking", "farming", "fishing", "talking", "melting" };
         static readonly Dictionary<string, string> ChatTypes = new Dictionary<string, string>
         {
             ["whisper"] = "private",

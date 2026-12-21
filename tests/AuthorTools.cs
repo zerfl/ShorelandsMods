@@ -396,6 +396,7 @@ function OnItemGained(i) Out('item', i.id, i.name, i.count, i.meta, i.category) 
 function OnItemTooltip(i) Out('tooltip', i.id, i.count) return 'Seen before' end
 function OnSettingChanged(id, v) Out('setting', id, v) end
 function OnRainChanged(r) Out('rain', r) end
+function OnActivityChanged(a) Out('activity', a) end
 function OnPlayerReady() local n = 0 for i = 1, 400000 do n = n + i end Out('ready') end
 function Plain() GamePrint('not a test') end
 CommandRegister('try', 'mine')
@@ -478,6 +479,8 @@ CommandRegister('try', 'mine')
         Check(spy.Out.Last() == "setting\tcolor\tWhite", "setting: its id and its value now");
         Try("t rain stop");
         Check(spy.Out.Last() == "rain\tfalse", "rain stop: OnRainChanged( false )");
+        Try("t melting");
+        Check(spy.Out.Last() == "activity\tmelting", "melting: OnActivityChanged( \"melting\" )");
         said = Try("t ready");
         Check(
             spy.Out.Last() == "ready" && rig["t"].Status == ModStatus.Loaded && said.Contains("of 250 ms"),

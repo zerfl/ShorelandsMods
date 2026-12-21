@@ -12,7 +12,7 @@ namespace ShorelandsMods.Game.Areas
         GameHook player,
             zone,
             zoneEvents;
-        string activity;
+        readonly ActivityWatch activity = new ActivityWatch();
 
         public bool Ready { get; private set; }
 
@@ -31,9 +31,10 @@ namespace ShorelandsMods.Game.Areas
                 .Needs(player, LuaValue.Nil);
             s.Function(
                     "PlayerGetActivity() -> activity:string|nil",
-                    "\"idle\", \"walking\", \"farming\", \"fishing\" (every step of it, from the cast to the catch) or "
-                        + "\"talking\"; nil when you are not in the world",
-                    c => c.Return(Ready ? LuaText.OrNil(activity) : LuaValue.Nil)
+                    "\"idle\", \"walking\", \"farming\", \"fishing\" (every step of it, from the cast to the catch), "
+                        + "\"talking\" or \"melting\" (you fell through melting ice, until you wash up at home); nil "
+                        + "when you are not in the world",
+                    c => c.Return(Ready ? LuaText.OrNil(activity.Now) : LuaValue.Nil)
                 )
                 .Needs(player, LuaValue.Nil);
             s.Function(
@@ -70,22 +71,12 @@ namespace ShorelandsMods.Game.Areas
             {
                 Ready = ready;
                 Host.Area<SoundArea>()?.SetZone(ready ? ZoneNow() : null);
-                activity = ready ? Activities.Fold(StateNow()) ?? "idle" : null;
+                activity.Reset(ready ? StateNow() : null);
                 if (ready)
                     Host.FireSetup("OnPlayerReady");
             }
             if (Ready)
-                Observe(StateNow());
-        }
-
-        // The player's state by its enum name; fires OnActivityChanged when the folded value changes.
-        public void Observe(string state)
-        {
-            string a = Activities.Fold(state);
-            if (a == null || a == activity)
-                return;
-            activity = a;
-            Host.Fire("OnActivityChanged", a);
+                activity.Next(Host, StateNow());
         }
 
         protected internal override void ModStarted(Mod mod)

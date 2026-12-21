@@ -539,6 +539,10 @@ function OnZoneChanged(zone)
 end
 ```
 
+**What you are doing.** `PlayerGetActivity()` and `OnActivityChanged( activity )` give `"idle"`, `"walking"`,
+`"farming"`, `"fishing"`, `"talking"` or `"melting"` (you fell through melting ice and wash up at home in a
+moment). Fishing is one `"fishing"` from the cast to the catch, on purpose: no mod can tell when a fish bites.
+
 ### Trying a callback now {#try}
 
 You do not have to wait for an event to test your callback. `/try <mod>` in chat lists what it can call in that
