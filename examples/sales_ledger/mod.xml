@@ -1,0 +1,8 @@
+<Mod
+  name="Sales ledger"
+  description="Every koi you sell on the market, with buyer and price, also the ones sold while you were away; totals for this session and ever, a notice and a coin sound per sale, and sales.txt for OBS. Type /sales for the list."
+  version="1.0.0"
+  author="ShorelandsMods examples"
+  made_for_game="0.70c"
+  needs_host="0.4.0"
+/>
