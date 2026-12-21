@@ -1,0 +1,8 @@
+<Mod
+  name="Koi compare"
+  description="Open a player's CosmiKoi on their profile and see which koi they have that you lack, and which of your spares they lack. /compare opens it again."
+  version="1.0.0"
+  author="ShorelandsMods examples"
+  made_for_game="0.70c"
+  needs_host="0.4.0"
+/>
