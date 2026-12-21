@@ -83,6 +83,7 @@ static partial class Program
         new("Assets", CueNames),
         new("Assets", ArtPacks),
         new("Assets", SoundPacks),
+        new("Assets", SoundVariants),
         new("Assets", LuaSound),
         new("Assets", CuePacks),
         new("Assets", VoiceGroupDropped),

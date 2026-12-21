@@ -38,6 +38,22 @@ namespace ShorelandsMods.Core.Areas
         double MasterVolume { get; }
     }
 
+    // A preview of a sound or cue: what plays, or Problem, why nothing does.
+    internal sealed class PreviewPlay
+    {
+        public string Name,
+            Rel,
+            Problem;
+
+        // How many files the sound's folder has; 0 for a single file.
+        public int FolderFiles;
+
+        // The file's length from its header; 0 when no sound plays.
+        public double Seconds;
+
+        public static PreviewPlay Not(string why) => new PreviewPlay { Problem = why };
+    }
+
     // sounds/ (events by name, loops for the weather and zone music) and the Lua functions SoundPlay, SoundLoop,
     // SoundStop.
     internal sealed class SoundArea : Area
@@ -47,13 +63,24 @@ namespace ShorelandsMods.Core.Areas
         // The voice group of author previews (Mods page, /preview): one voice, a new preview stops the last.
         public const string PreviewGroup = "preview";
 
+        sealed class PackFile
+        {
+            public string Rel;
+            public int Clip;
+        }
+
+        // A mod's sound for one name: one file, or the files of its folder sounds/<name>/ (one plays at random, never
+        // the same twice in a row). The name is the conflict unit.
         sealed class PackSound
         {
             public string ModId,
                 Key,
-                Rel;
-            public int Clip;
+                Folder;
+            public readonly List<PackFile> Files = new List<PackFile>();
+            public PackFile Last;
             public SoundOptions Options;
+
+            public string Rel => Folder ?? Files[0].Rel;
         }
 
         sealed class Clip
@@ -112,6 +139,9 @@ namespace ShorelandsMods.Core.Areas
         string zone,
             weather;
         bool night;
+
+        // Picks among a sound's files; tests seed it.
+        public Random Rng = new Random();
 
         public SoundArea(IAudioOut audio)
         {
@@ -178,34 +208,40 @@ namespace ShorelandsMods.Core.Areas
                         new AssetLine(
                             "sounds/sounds.xml",
                             AssetState.Ignored,
-                            "an entry for " + name + ", but the mod has no sounds/" + name + ".ogg or .wav"
+                            "an entry for "
+                                + name
+                                + ", but the mod has no sounds/"
+                                + name
+                                + ".ogg or .wav (or folder sounds/"
+                                + name
+                                + "/)"
                         )
                     );
-            foreach (var f in files)
+            // Each file of a folder is opened on its own, so each counts against the mod's limits.
+            foreach (var g in files.GroupBy(f => f.Key))
             {
-                var clip = Open(
-                    mod,
-                    f.Full,
-                    AssetNames.IsLoop(f.Key) ? Limits.SoundSecondsLoop : Limits.SoundSecondsOnce,
-                    out string why
-                );
-                if (clip == null)
+                var sound = new PackSound
                 {
-                    st.Ignored.Add(new AssetLine(f.Rel, AssetState.Ignored, why));
-                    continue;
+                    ModId = mod.Id,
+                    Key = g.Key,
+                    Folder = g.First().Folder,
+                    Options = opts.TryGetValue(g.Key, out var o) ? o : new SoundOptions(),
+                };
+                foreach (var f in g)
+                {
+                    var clip = Open(
+                        mod,
+                        f.Full,
+                        AssetNames.IsLoop(f.Key) ? Limits.SoundSecondsLoop : Limits.SoundSecondsOnce,
+                        out string why
+                    );
+                    if (clip == null)
+                        st.Ignored.Add(new AssetLine(f.Rel, AssetState.Ignored, why));
+                    else
+                        sound.Files.Add(new PackFile { Rel = f.Rel, Clip = clip.Handle });
                 }
-                pack.Add(
-                    f.Key,
-                    mod.Id,
-                    new PackSound
-                    {
-                        ModId = mod.Id,
-                        Key = f.Key,
-                        Rel = f.Rel,
-                        Clip = clip.Handle,
-                        Options = opts.TryGetValue(f.Key, out var o) ? o : new SoundOptions(),
-                    }
-                );
+                if (sound.Files.Count > 0)
+                    pack.Add(g.Key, mod.Id, sound);
             }
         }
 
@@ -215,13 +251,26 @@ namespace ShorelandsMods.Core.Areas
             if (pack == null)
                 return;
             var s = pack.WinnerValue(name);
-            if (s == null || Audio.Status(s.Clip, out _) != ClipStatus.Ready)
+            if (s == null || !s.Files.Any(IsReady))
                 return;
             double now = Host.Env.Now;
             if (lastPlayed.TryGetValue(name, out double at) && now - at < s.Options.Cooldown)
                 return;
             lastPlayed[name] = now;
-            Audio.Play(s.Clip, s.Options.Volume, "pack", Limits.SoundVoicesPack);
+            Audio.Play(Pick(s).Clip, s.Options.Volume, "pack", Limits.SoundVoicesPack);
+        }
+
+        bool IsReady(PackFile f) => Audio.Status(f.Clip, out _) == ClipStatus.Ready;
+
+        // One of the sound's loaded files at random, not the last one when there is another; null when none is loaded.
+        PackFile Pick(PackSound s)
+        {
+            var ready = s.Files.Where(IsReady).ToList();
+            if (ready.Count > 1)
+                ready.Remove(s.Last);
+            if (ready.Count == 0)
+                return null;
+            return s.Last = ready[Rng.Next(ready.Count)];
         }
 
         // A server or info line was shown: its own msg_<key> sound if any mod has one, else the one for its style.
@@ -244,11 +293,8 @@ namespace ShorelandsMods.Core.Areas
             if (pack.Dirty.Count > 0)
             {
                 foreach (var key in pack.TakeDirty())
-                    if (
-                        pack.WinnerValue(key) is PackSound s
-                        && Audio.Status(s.Clip, out string problem) == ClipStatus.Failed
-                    )
-                        RejectPack(key, s, problem);
+                    if (pack.WinnerValue(key) is PackSound s)
+                        RejectFailed(s);
             }
             foreach (var mod in Host.Mods)
                 if (mod.Find<State>() is State st && st.Pending.Count > 0)
@@ -269,24 +315,32 @@ namespace ShorelandsMods.Core.Areas
         {
             if (s == null)
                 return false;
-            var status = Audio.Status(s.Clip, out string problem);
-            if (status == ClipStatus.Failed)
-                RejectPack(s.Key, s, problem);
-            return status == ClipStatus.Ready;
+            RejectFailed(s);
+            return s.Files.Any(IsReady);
         }
 
-        void RejectPack(string key, PackSound s, string problem)
+        // A file the game cannot decode is reported and dropped; a sound without files leaves the next mod's to win.
+        void RejectFailed(PackSound s)
         {
-            var mod = Host.Find(s.ModId);
-            pack.Remove(key, s.ModId);
-            if (mod?.Find<State>() is State st)
+            for (int i = s.Files.Count - 1; i >= 0; i--)
             {
-                st.Ignored.Add(new AssetLine(s.Rel, AssetState.Ignored, "it does not play: " + problem));
-                Host.Notice(mod, s.Rel + " does not play: " + problem + ".");
+                var f = s.Files[i];
+                if (Audio.Status(f.Clip, out string problem) != ClipStatus.Failed)
+                    continue;
+                s.Files.RemoveAt(i);
+                var mod = Host.Find(s.ModId);
+                if (mod?.Find<State>() is State st)
+                {
+                    st.Ignored.Add(new AssetLine(f.Rel, AssetState.Ignored, "it does not play: " + problem));
+                    Host.Notice(mod, f.Rel + " does not play: " + problem + ".");
+                }
             }
+            if (s.Files.Count == 0)
+                pack.Remove(s.Key, s.ModId);
         }
 
-        // Keeps a pack loop on the wanted sound (and that sound's winning file): crossfades on a change.
+        // Keeps a pack loop on the wanted sound (and that sound's winning mod): crossfades on a change. A sound with
+        // several files picks one each time its loop starts.
         PackLoop Follow(PackLoop current, string want)
         {
             var sound = want != null ? pack.WinnerValue(want) : null;
@@ -302,7 +356,7 @@ namespace ShorelandsMods.Core.Areas
             {
                 Name = want,
                 Sound = sound,
-                Voice = Audio.StartLoop(sound.Clip, sound.Options.Volume, Fade),
+                Voice = Audio.StartLoop(Pick(sound).Clip, sound.Options.Volume, Fade),
             };
         }
 
@@ -343,14 +397,18 @@ namespace ShorelandsMods.Core.Areas
             {
                 var mine = pack.ValueOf(key, mod.Id);
                 var win = pack.Winner(key);
-                if (win.ModId != mod.Id)
-                    lines.Add(new AssetLine(mine.Rel, AssetState.Overridden, win.ModId));
-                else
-                    lines.Add(
-                        Audio.Status(mine.Clip, out _) == ClipStatus.Loading
-                            ? new AssetLine(mine.Rel, AssetState.Waiting, "still loading")
-                            : new AssetLine(mine.Rel, AssetState.Applied)
+                int n = mine.Files.Count;
+                var line =
+                    win.ModId != mod.Id ? new AssetLine(mine.Rel, AssetState.Overridden, win.ModId)
+                    : mine.Files.Any(f => Audio.Status(f.Clip, out _) == ClipStatus.Loading)
+                        ? new AssetLine(mine.Rel, AssetState.Waiting, "still loading")
+                    : new AssetLine(
+                        mine.Rel,
+                        AssetState.Applied,
+                        mine.Folder != null ? n + (n == 1 ? " file" : " files") + ", one at random each time" : null
                     );
+                line.Files = n;
+                lines.Add(line);
             }
             if (mod.Find<State>() is State st)
                 lines.AddRange(st.Ignored);
@@ -362,27 +420,56 @@ namespace ShorelandsMods.Core.Areas
         public IEnumerable<string> PreviewNames(Mod mod) => pack.KeysOf(mod.Id);
 
         // Plays the mod's own file for a sound name once, even where another mod's file wins or no event is due; a
-        // loop plays once too. Null when it plays, else why not.
-        public string Preview(Mod mod, string name)
+        // loop plays once too. A folder plays one of its files as its event would, or the file named (file: its path
+        // in the mod, "sounds/chat/b.ogg").
+        public PreviewPlay Preview(Mod mod, string name, string file = null)
         {
             var s = pack.ValueOf(name, mod.Id);
             if (s == null)
-                return "it has no sounds/" + name + ".ogg or .wav";
-            return PlayPreview(s.Clip, s.Options.Volume, s.Rel);
+                return PreviewPlay.Not("it has no sounds/" + name + ".ogg or .wav");
+            var f =
+                file != null
+                    ? s.Files.FirstOrDefault(x => string.Equals(x.Rel, file, StringComparison.OrdinalIgnoreCase))
+                : s.Folder != null ? Pick(s) ?? s.Files[0]
+                : s.Files[0];
+            if (f == null)
+                return PreviewPlay.Not("it does not use " + file);
+            var played = PlayPreview(f.Clip, s.Options.Volume, f.Rel);
+            played.Name = name;
+            played.FolderFiles = s.Folder != null ? s.Files.Count : 0;
+            return played;
         }
 
-        public string PlayPreview(int clip, double volume, string rel)
+        // The sound name a file of one of the mod's sound folders plays for ("sounds/chat/b.ogg" -> chat), with its
+        // path as the report gives it; null for anything else.
+        public (string Name, string Rel) FolderFile(Mod mod, string path)
+        {
+            string p = path.Replace('\\', '/');
+            if (!p.StartsWith("sounds/", StringComparison.OrdinalIgnoreCase))
+                p = "sounds/" + p;
+            foreach (var key in pack.KeysOf(mod.Id))
+            {
+                var s = pack.ValueOf(key, mod.Id);
+                if (s.Folder == null)
+                    continue;
+                var f = s.Files.FirstOrDefault(x => string.Equals(x.Rel, p, StringComparison.OrdinalIgnoreCase));
+                if (f != null)
+                    return (key, f.Rel);
+            }
+            return (null, null);
+        }
+
+        public PreviewPlay PlayPreview(int clip, double volume, string rel)
         {
             switch (Audio.Status(clip, out string problem))
             {
                 case ClipStatus.Loading:
-                    return rel + " is still loading; try again in a moment";
+                    return PreviewPlay.Not(rel + " is still loading; try again in a moment");
                 case ClipStatus.Failed:
-                    return rel + " does not play: " + problem;
+                    return PreviewPlay.Not(rel + " does not play: " + problem);
             }
             Audio.Play(clip, volume, PreviewGroup, 1);
-            PreviewSeconds = clipSeconds.TryGetValue(clip, out double s) ? s : 0;
-            return null;
+            return new PreviewPlay { Rel = rel, Seconds = clipSeconds.TryGetValue(clip, out double s) ? s : 0 };
         }
 
         // Every sound follows the game's master volume; at 0 a preview is silent.
@@ -390,9 +477,6 @@ namespace ShorelandsMods.Core.Areas
 
         public const string MutedSentence =
             "The game's volume is at 0, so you hear nothing: turn it up under Settings, Audio.";
-
-        // The length of the last preview's file, from its header.
-        public double PreviewSeconds { get; private set; }
 
         public void StopPreview() => Audio.Stop(PreviewGroup);
 

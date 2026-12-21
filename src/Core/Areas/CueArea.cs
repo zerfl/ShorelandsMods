@@ -142,20 +142,22 @@ namespace ShorelandsMods.Core.Areas
 
         public CueDef Of(Mod mod, string slot) => slots.ValueOf(slot, mod.Id);
 
-        // The mod's own cue for a slot: its sound, and its image at the player when inWorld. Null when it plays,
-        // else why not.
-        public string Preview(Mod mod, string slot, bool inWorld)
+        // The mod's own cue for a slot: its sound, and its image at the player when inWorld.
+        public PreviewPlay Preview(Mod mod, string slot, bool inWorld)
         {
             var def = slots.ValueOf(slot, mod.Id);
             if (def == null)
-                return "it has no cue for " + slot;
-            string why =
-                def.Clip >= 0 ? Host.Area<SoundArea>().PlayPreview(def.Clip, def.Options.Volume, def.SoundRel) : null;
-            if (why != null)
-                return why;
+                return PreviewPlay.Not("it has no cue for " + slot);
+            var played =
+                def.Clip >= 0
+                    ? Host.Area<SoundArea>().PlayPreview(def.Clip, def.Options.Volume, def.SoundRel)
+                    : new PreviewPlay();
+            if (played.Problem != null)
+                return played;
             if (inWorld && def.ImageRel != null && !stage.Preview(def, PreviewCycles(def)))
-                return "the image shows at your character once you are in the world";
-            return null;
+                return PreviewPlay.Not("the image shows at your character once you are in the world");
+            played.Name = slot;
+            return played;
         }
 
         public static double PreviewSeconds(CueDef def) => CueRules.PreviewSeconds(def.Slot, def.Options.Seconds);

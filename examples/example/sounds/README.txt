@@ -7,6 +7,9 @@ sounds/: sounds that play when something happens. No code needed. The game itsel
     snow_loop.ogg     loops while it snows
   The full list is in mods/_names.txt, section [sounds].
 
+  Several sounds for one event: a folder named after it (sounds/chat/ with a.ogg, b.ogg, c.wav) plays one of its
+  files at random each time, never the same one twice in a row.
+
   sounds/sounds.xml (optional) sets a volume and a cooldown per sound:
     <Sounds>
       <Sound name="chat" volume="0.5" cooldown="1" />

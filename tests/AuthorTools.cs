@@ -148,16 +148,21 @@ static partial class Program
         rig.Write("first", "sounds/sounds.xml", "<Sounds><Sound name=\"chat\" volume=\"0.4\"/></Sounds>");
         rig.WriteBytes("first", "cues/fishing_bite.wav", Files.Wav(0.2));
         rig.WriteBytes("first", "cues/fishing_bite.png", Files.Png(8, 8));
+        rig.WriteBytes("first", "sounds/whisper/a.wav", Files.Wav(0.2));
+        rig.WriteBytes("first", "sounds/whisper/b.wav", Files.Wav(0.3));
         rig.Mod("second", null);
         rig.WriteBytes("second", "sounds/chat.wav", Files.Wav(0.2));
         rig.Start();
         var tools = rig.Host.Area<ToolsArea>();
-        string loading = tools.Preview(rig["first"], "chat", true);
+        string loading = tools.Preview(rig["first"], "chat", true).Problem;
         audio.ReadyAll();
         rig.Run(0.1);
         Check(loading != null && loading.Contains("still loading"), "a clip still loading says so", loading);
         audio.Plays.Clear();
-        Check(tools.Preview(rig["first"], "sounds/chat.wav", true) == null, "a file name works as well as its name");
+        Check(
+            tools.Preview(rig["first"], "sounds/chat.wav", true).Problem == null,
+            "a file name works as well as its name"
+        );
         Check(
             audio.Plays.SequenceEqual(new[] { "chat.wav@0.4 preview" }),
             "the overridden mod's own file plays, at its sounds.xml volume, in the preview voice",
@@ -181,15 +186,48 @@ static partial class Program
             "a cue plays its sound and shows its image",
             string.Join("|", audio.Plays)
         );
-        string unknown = tools.Preview(rig["second"], "whisper", true);
+        string unknown = tools.Preview(rig["second"], "whisper", true).Problem;
         Check(
             unknown != null && unknown.Contains("no sound or cue called \"whisper\"") && unknown.Contains("chat"),
             "an unknown name lists the mod's names",
             unknown
         );
         Check(
-            ToolsArea.PreviewName("cues/fishing_bite.png") == "fishing_bite" && ToolsArea.PreviewName("chat") == "chat",
-            "preview names from files"
+            ToolsArea.PreviewName("cues/fishing_bite.png") == "fishing_bite"
+                && ToolsArea.PreviewName("chat") == "chat"
+                && ToolsArea.PreviewName("sounds/whisper/") == "whisper",
+            "preview names from files and folders (the Mods page's folder line)"
+        );
+
+        // A sound's folder plays one of its files and says which; a file of it plays by its path.
+        var heard = new List<(string File, string Line)>();
+        for (int i = 0; i < 4; i++)
+        {
+            audio.Plays.Clear();
+            int at = rig.Env.ChatLines.Count;
+            rig.Commands.Type("preview first whisper");
+            heard.Add((audio.Plays.Single().Split('@')[0], string.Join("|", rig.Env.ChatLines.Skip(at))));
+        }
+        CheckEach("/preview of a folder names the file it plays", heard, 4, h =>
+            h.Line.Contains("Playing whisper of first: sounds/whisper/" + h.File + ", one of its 2 files (")
+                ? null
+                : h.Line + " / " + h.File
+        );
+        Check(
+            heard.Zip(heard.Skip(1), (a, b) => a.File != b.File).All(x => x),
+            "a folder's previews take turns",
+            string.Join(",", heard.Select(h => h.File))
+        );
+        audio.Plays.Clear();
+        var b = tools.Preview(rig["first"], "sounds/whisper/b.wav", true);
+        Check(
+            b.Problem == null
+                && b.Name == "whisper"
+                && b.FolderFiles == 2
+                && b.Seconds == 0.3
+                && audio.Plays.SequenceEqual(new[] { "b.wav@1 preview" }),
+            "one file of a folder by its path",
+            string.Join("|", audio.Plays)
         );
     }
 

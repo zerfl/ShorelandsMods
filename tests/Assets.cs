@@ -5,6 +5,7 @@ using System.Linq;
 using System.Xml;
 using ShorelandsMods.Core;
 using ShorelandsMods.Core.Areas;
+using ShorelandsMods.Core.Ui;
 
 // Art, sounds and cues: file headers, names, xml, load-order conflicts, the report, the sound rules and the
 // Lua sound functions, driven through the host with fake game stages.
@@ -514,6 +515,142 @@ static partial class Program
             rig.Run(0.05);
             Check(rig.Env.ChatText.Contains("sounds/music_town.wav does not play"), "undecodable clip said in chat");
         }
+    }
+
+    // sounds/<event>/ with several files: one plays at random each time, never the same twice in a row; the folder is
+    // one name (it wins over the mod's plain file and conflicts with other mods as a whole); every file in it is
+    // checked and counted like any sound file.
+    static void SoundVariants()
+    {
+        var audio = new FakeAudio();
+        using var rig = AssetRig(new FakeArt(), audio, new FakeCues());
+        byte[] ogg = File.ReadAllBytes(Files.Fixture("tone.ogg")),
+            wav = Files.Wav(0.2);
+        rig.Mod("u", null);
+        rig.WriteBytes("u", "sounds/rain_loop.wav", wav);
+        rig.Mod("v", null);
+        rig.WriteBytes("v", "sounds/chat/a.ogg", ogg);
+        rig.WriteBytes("v", "sounds/chat/b.ogg", ogg);
+        rig.WriteBytes("v", "sounds/chat/c.wav", wav);
+        rig.WriteBytes("v", "sounds/chat.ogg", ogg);
+        rig.WriteBytes("v", "sounds/chat/old/d.wav", wav);
+        rig.WriteBytes("v", "sounds/chat/old/e.wav", wav);
+        rig.WriteBytes("v", "sounds/chat/notes.mp3", new byte[4]);
+        rig.WriteBytes("v", "sounds/chat/broken.wav", new byte[] { 1, 2, 3 });
+        rig.Write("v", "sounds/chat/README.txt", "notes");
+        rig.WriteBytes("v", "sounds/chatt/x.wav", wav);
+        rig.WriteBytes("v", "sounds/chatt/y.wav", wav);
+        rig.WriteBytes("v", "sounds/whisper/long.wav", Files.Wav(40));
+        foreach (var n in new[] { "1", "2", "3" })
+            rig.WriteBytes("v", "sounds/rain_loop/" + n + ".wav", wav);
+        rig.Write("v", "sounds/sounds.xml", "<Sounds><Sound name=\"chat\" volume=\"0.5\" cooldown=\"0\"/></Sounds>");
+        rig.Mod("many", null);
+        for (int i = 0; i < Limits.SoundClipsPerMod + 2; i++)
+            rig.WriteBytes("many", "sounds/item_gained/" + i.ToString("00") + ".wav", wav);
+        rig.Start();
+        var sound = rig.Host.Area<SoundArea>();
+        sound.Rng = new Random(7);
+        audio.ReadyAll();
+        rig.Run(0.05);
+
+        var played = new List<string>();
+        for (int i = 0; i < 60; i++)
+        {
+            audio.Plays.Clear();
+            sound.Event("chat");
+            played.AddRange(audio.Plays);
+        }
+        Check(
+            played.Count == 60
+                && string.Join(",", played.Distinct().OrderBy(p => p))
+                    == "a.ogg@0.5 pack,b.ogg@0.5 pack,c.wav@0.5 pack",
+            "each file of the folder plays, at the event's sounds.xml volume",
+            string.Join(",", played.Distinct())
+        );
+        Check(
+            played.Zip(played.Skip(1), (a, b) => a != b).All(x => x),
+            "never the same file twice in a row",
+            string.Join(",", played.Take(12))
+        );
+
+        var rep = rig.Host.AssetReport(rig["v"]);
+        string Line(string f) => rep.FirstOrDefault(l => l.File == f)?.ToString() ?? "(none)";
+        Check(
+            Line("sounds/chat/") == "sounds/chat/: applied (3 files, one at random each time)"
+                && !rep.Any(l => l.File.StartsWith("sounds/chat/") && l.File.EndsWith("a.ogg")),
+            "the folder is one line with its file count",
+            Line("sounds/chat/")
+        );
+        Check(
+            Line("sounds/chat.ogg").Contains("ignored, the mod has the folder sounds/chat/ for that name"),
+            "the plain file beside the folder is ignored with the reason",
+            Line("sounds/chat.ogg")
+        );
+        Check(
+            Line("sounds/chat/old/").Contains("a folder inside it is not read")
+                && !rep.Any(l => l.File.StartsWith("sounds/chat/old/d")),
+            "a folder inside the folder is one ignored line",
+            Line("sounds/chat/old/")
+        );
+        Check(Line("sounds/chat/notes.mp3").Contains(".ogg and .wav"), "only .ogg and .wav in the folder");
+        Check(
+            Line("sounds/chat/broken.wav").Contains("ignored") && !rep.Any(l => l.File.EndsWith("README.txt")),
+            "each file's header is checked; notes are not reported",
+            Line("sounds/chat/broken.wav")
+        );
+        Check(
+            Line("sounds/chatt/").Contains("did you mean chat") && !rep.Any(l => l.File.StartsWith("sounds/chatt/x")),
+            "an unknown name is one line for the folder",
+            Line("sounds/chatt/")
+        );
+        Check(
+            Line("sounds/whisper/long.wav").Contains("40 s") && Line("sounds/whisper/") == "(none)",
+            "a file over the length limit is ignored; a folder with no usable file claims nothing",
+            Line("sounds/whisper/long.wav")
+        );
+        Check(
+            ModsPageModel.AssetSummary(rep).StartsWith("12 files: 6 applied, 6 not used"),
+            "the Mods page counts the files in a folder",
+            ModsPageModel.AssetSummary(rep)
+        );
+        var lines = CommandsArea.ModReport(rig.Host, rig["v"]);
+        Check(
+            lines.Any(l => l.Contains("sounds/chat/: applied (3 files")),
+            "/mods <id> names the folder with its file count",
+            string.Join(" / ", lines)
+        );
+        Check(
+            rig.Host.AssetReport(rig["u"]).Any(l => l.ToString() == "sounds/rain_loop.wav: overridden by v"),
+            "another mod's plain file and the folder conflict as one name"
+        );
+        var many = rig.Host.AssetReport(rig["many"]);
+        Check(
+            many.Any(l =>
+                l.ToString().StartsWith("sounds/item_gained/: applied (" + Limits.SoundClipsPerMod + " files")
+            )
+                && many.Count(l => l.Detail != null && l.Detail.Contains("already has 64 sound files")) == 2,
+            "the files of a folder count against the mod's limit of 64",
+            string.Join(" / ", many.Where(l => l.State == AssetState.Ignored).Take(2))
+        );
+
+        // A loop picks one file each time it starts.
+        sound.SetZone("town");
+        var starts = new List<string>();
+        for (int i = 0; i < 12; i++)
+        {
+            sound.SetWeather(Weather.Rain);
+            rig.Run(0.05);
+            starts.Add(audio.Playing);
+            sound.SetWeather(Weather.Clear);
+            rig.Run(0.05);
+        }
+        Check(
+            starts.All(p => p == "1.wav" || p == "2.wav" || p == "3.wav")
+                && starts.Distinct().Count() == 3
+                && starts.Zip(starts.Skip(1), (a, b) => a != b).All(x => x),
+            "each start of the rain loop picks another file of the winning folder",
+            string.Join(",", starts)
+        );
     }
 
     static void LuaSound()

@@ -74,7 +74,8 @@ namespace ShorelandsMods.Game.Ui
         sealed class Previewing
         {
             public string Mod,
-                Name;
+                Name,
+                File;
             public float Start;
             public double Sound,
                 Each;
@@ -720,10 +721,10 @@ namespace ShorelandsMods.Game.Ui
                 BuildDetail();
                 return;
             }
-            string why = host.Area<ToolsArea>().Preview(mod, name, false);
-            if (why != null)
+            var played = host.Area<ToolsArea>().Preview(mod, name, false);
+            if (played.Problem != null)
             {
-                host.Env.Chat(ModHost.Color.Note, "[" + mod.Id + "] " + why + ".");
+                host.Env.Chat(ModHost.Color.Note, "[" + mod.Id + "] " + played.Problem + ".");
                 return;
             }
             var cue = host.Area<CueArea>().Of(mod, name);
@@ -732,7 +733,9 @@ namespace ShorelandsMods.Game.Ui
                 Mod = mod.Id,
                 Name = name,
                 Start = Time.unscaledTime,
-                Sound = cue == null || cue.Clip >= 0 ? sound.PreviewSeconds : 0,
+                Sound = played.Seconds,
+                // A sound's folder plays one of its files: the line names it.
+                File = played.FolderFiles > 0 ? System.IO.Path.GetFileName(played.Rel) : null,
                 Each = cue?.ImageFull != null ? CueArea.PreviewSeconds(cue) : 0,
                 Cycles = cue?.ImageFull != null ? CueArea.PreviewCycles(cue) : 0,
             };
@@ -762,12 +765,15 @@ namespace ShorelandsMods.Game.Ui
                 int k = CueRules.PreviewAt(t, p.Each, p.Cycles, out _, out _);
                 return "Playing: the image " + (k < 0 ? p.Cycles : k + 1) + " of " + shows;
             }
+            string file = p.File != null ? " " + p.File : "";
             return p.On
-                ? "Playing: "
+                ? "Playing"
+                    + file
+                    + ": "
                     + Math.Min(t, p.Sound).ToString("0.0", CultureInfo.InvariantCulture)
                     + " of "
                     + Secs(p.Sound)
-                : "Played: " + Secs(p.Sound) + " long.";
+                : "Played" + file + ": " + Secs(p.Sound) + " long.";
         }
 
         static string Secs(double s) => s.ToString(s < 10 ? "0.0" : "0", CultureInfo.InvariantCulture) + " s";

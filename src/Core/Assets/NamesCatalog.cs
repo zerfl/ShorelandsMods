@@ -134,7 +134,9 @@ namespace ShorelandsMods.Core
                     .Append('\n');
             foreach (var kv in Koi)
                 sb.Append(kv.Key).Append('\t').Append(OneLine(kv.Value)).Append('\n');
-            sb.Append("\n[sounds] sounds/<name>.ogg or .wav\n");
+            sb.Append(
+                "\n[sounds] sounds/<name>.ogg or .wav, or a folder sounds/<name>/ of several (one plays at random)\n"
+            );
             foreach (var s in AssetNames.SoundEvents)
                 sb.Append(s).Append('\n');
             if (Messages != null)

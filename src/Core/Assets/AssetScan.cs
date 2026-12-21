@@ -25,6 +25,9 @@ namespace ShorelandsMods.Core
         // "art/textures/hoe.png", as the author sees it.
         public string Rel;
         public string Full;
+
+        // "sounds/chat/" for a file of a sound's folder (one of its files plays at random), else null.
+        public string Folder;
     }
 
     // The asset files of one mod folder by kind and name, and the files that are not used with the reason. Per mod
@@ -96,14 +99,24 @@ namespace ShorelandsMods.Core
             }
             foreach (var (rel, full) in found.OrderBy(f => f.rel, StringComparer.Ordinal))
                 Classify(rel, full);
-            // Two files for the same name (x.ogg and x.wav): the first in name order is used.
+            // Two files for the same name (x.ogg and x.wav): the first in name order is used. A sound's folder wins over
+            // its plain file and keeps all of its files.
             foreach (var g in Files.GroupBy(f => f.Kind + "/" + f.Key).Where(g => g.Count() > 1).ToList())
-            foreach (var extra in g.Skip(1))
             {
-                Files.Remove(extra);
-                Ignored.Add(
-                    new AssetLine(extra.Rel, AssetState.Ignored, "the mod has " + g.First().Rel + " for that too")
-                );
+                var folder = g.FirstOrDefault(f => f.Folder != null)?.Folder;
+                foreach (var extra in folder != null ? g.Where(f => f.Folder == null) : g.Skip(1))
+                {
+                    Files.Remove(extra);
+                    Ignored.Add(
+                        new AssetLine(
+                            extra.Rel,
+                            AssetState.Ignored,
+                            folder != null
+                                ? "the mod has the folder " + folder + " for that name, which is used instead"
+                                : "the mod has " + g.First().Rel + " for that too"
+                        )
+                    );
+                }
             }
         }
 
@@ -160,7 +173,12 @@ namespace ShorelandsMods.Core
                         SoundsXml = full;
                         return;
                     }
-                    if (!Flat(rel, parts, "sounds/") || !AudioExt(rel, ext))
+                    if (parts.Length > 2)
+                    {
+                        SoundFolderFile(rel, parts, ext, full);
+                        return;
+                    }
+                    if (!AudioExt(rel, ext))
                         return;
                     if (!AssetNames.IsSound(stem, messages))
                     {
@@ -192,6 +210,30 @@ namespace ShorelandsMods.Core
             }
         }
 
+        // sounds/<event>/<file>: one of the event's files. A folder is reported once, not per file in it.
+        void SoundFolderFile(string rel, string[] parts, string ext, string full)
+        {
+            string name = parts[1],
+                folder = "sounds/" + name + "/";
+            if (!AssetNames.IsSound(name, messages))
+                IgnoreFolder(folder, AssetNames.UnknownSound(name, messages));
+            else if (parts.Length > 3)
+                IgnoreFolder(
+                    folder + parts[2] + "/",
+                    "a sound's folder holds its files directly; a folder inside it is not read"
+                );
+            else if (AudioExt(rel, ext))
+                Add(AssetKind.Sound, name, rel, full, folder);
+        }
+
+        readonly HashSet<string> ignoredFolders = new HashSet<string>(StringComparer.Ordinal);
+
+        void IgnoreFolder(string rel, string why)
+        {
+            if (ignoredFolders.Add(rel))
+                Ignore(rel, why);
+        }
+
         bool Flat(string rel, string[] parts, string folder)
         {
             if (parts.Length == 2)
@@ -219,7 +261,7 @@ namespace ShorelandsMods.Core
                 + (near != null ? " (did you mean " + near + "?)" : "");
         }
 
-        void Add(AssetKind kind, string key, string rel, string full) =>
+        void Add(AssetKind kind, string key, string rel, string full, string folder = null) =>
             Files.Add(
                 new AssetFile
                 {
@@ -227,6 +269,7 @@ namespace ShorelandsMods.Core
                     Key = key,
                     Rel = rel,
                     Full = full,
+                    Folder = folder,
                 }
             );
 

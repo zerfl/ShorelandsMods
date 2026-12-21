@@ -81,11 +81,12 @@ namespace ShorelandsMods.Core.Ui
                 }
             )
             {
-                int n = lines.Count(l => l.State == state);
+                int n = lines.Where(l => l.State == state).Sum(l => l.Files);
                 if (n > 0)
                     parts.Add(n + " " + word);
             }
-            return lines.Count + (lines.Count == 1 ? " file: " : " files: ") + string.Join(", ", parts);
+            int all = lines.Sum(l => l.Files);
+            return all + (all == 1 ? " file: " : " files: ") + string.Join(", ", parts);
         }
 
         // One report line as the page shows it: file, then what became of it.

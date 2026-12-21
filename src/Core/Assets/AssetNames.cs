@@ -86,6 +86,9 @@ namespace ShorelandsMods.Core
         // Why, for everything but Applied (for Overridden: the winning mod's id).
         public string Detail;
 
+        // How many files the line stands for: a sound's folder of several files is one line.
+        public int Files = 1;
+
         public AssetLine(string file, AssetState state, string detail = null)
         {
             File = file;

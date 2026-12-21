@@ -190,23 +190,34 @@ namespace ShorelandsMods.Core.Areas
             var mod = Host.Find(words[0]);
             if (mod == null)
                 return "There is no mod \"" + words[0] + "\".";
-            string name = PreviewName(words[1]);
             bool inWorld = Tools.InWorld;
-            string why = Preview(mod, name, inWorld);
-            if (why != null)
-                return why;
-            var sound = Host.Area<SoundArea>();
-            string muted = sound.Muted ? " " + SoundArea.MutedSentence : "";
+            var played = Preview(mod, words[1], inWorld);
+            if (played.Problem != null)
+                return played.Problem;
+            string name = played.Name;
+            string muted = Host.Area<SoundArea>().Muted ? " " + SoundArea.MutedSentence : "";
             var cue = Host.Area<CueArea>().Of(mod, name);
             if (cue == null)
-                return "Playing " + name + " of " + mod.Id + " (" + Secs(sound.PreviewSeconds) + ")." + muted;
+                return "Playing "
+                    + name
+                    + " of "
+                    + mod.Id
+                    + (
+                        played.FolderFiles > 0
+                            ? ": " + played.Rel + ", one of its " + played.FolderFiles + " files"
+                            : ""
+                    )
+                    + " ("
+                    + Secs(played.Seconds)
+                    + ")."
+                    + muted;
             if (cue.ImageRel == null || !inWorld)
                 return "Playing the sound of "
                     + mod.Id
                     + "'s "
                     + name
                     + " cue ("
-                    + Secs(sound.PreviewSeconds)
+                    + Secs(played.Seconds)
                     + ")."
                     + (cue.ImageRel != null ? " Its image shows at your character once you are in the world." : "")
                     + muted;
@@ -228,26 +239,32 @@ namespace ShorelandsMods.Core.Areas
 
         static string Secs(double s) => s.ToString(s < 10 ? "0.#" : "0", CultureInfo.InvariantCulture) + " s";
 
-        // A sound or cue of the mod by name or file ("chat", "sounds/chat.ogg", "fishing_bite"); null when it plays,
-        // else why not.
-        public string Preview(Mod mod, string nameOrFile, bool inWorld)
+        // A sound or cue of the mod by name or file ("chat", "sounds/chat.ogg", "fishing_bite", a file of a sound's
+        // folder "sounds/chat/b.ogg").
+        public PreviewPlay Preview(Mod mod, string nameOrFile, bool inWorld)
         {
-            string name = PreviewName(nameOrFile);
             var sound = Host.Area<SoundArea>();
+            var (folderName, file) = sound.FolderFile(mod, nameOrFile);
+            if (file != null)
+                return sound.Preview(mod, folderName, file);
+            string name = PreviewName(nameOrFile);
             var cues = Host.Area<CueArea>();
             var known = sound.PreviewNames(mod).Concat(cues.PreviewNames(mod)).OrderBy(n => n).ToList();
             if (!known.Contains(name))
-                return mod.Id
-                    + " has no sound or cue called \""
-                    + name
-                    + "\""
-                    + (known.Count == 0 ? "." : "; it has " + string.Join(", ", known) + ".");
+                return PreviewPlay.Not(
+                    mod.Id
+                        + " has no sound or cue called \""
+                        + name
+                        + "\""
+                        + (known.Count == 0 ? "." : "; it has " + string.Join(", ", known) + ".")
+                );
             return AssetNames.CueSet.Contains(name) ? cues.Preview(mod, name, inWorld) : sound.Preview(mod, name);
         }
 
+        // "chat", "sounds/chat.ogg" or the folder "sounds/chat/" -> chat.
         public static string PreviewName(string nameOrFile)
         {
-            string n = nameOrFile.Replace('\\', '/');
+            string n = nameOrFile.Replace('\\', '/').TrimEnd('/');
             n = n.Substring(n.LastIndexOf('/') + 1);
             int dot = n.LastIndexOf('.');
             return dot > 0 ? n.Substring(0, dot) : n;

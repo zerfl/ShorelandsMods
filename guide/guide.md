@@ -446,6 +446,28 @@ hear a click. A loop must end the way it starts. **Play** on the Mods page plays
 counts the seconds while it plays (`Playing: 1.2 of 3.0 s`). In chat, `/preview <mod> <name>` plays it too and `/preview stop` stops it. At the
 game's master volume 0 both tell you that nothing can be heard. `mods/sound_pack` is a complete sound mod to look at.
 
+### Several sounds for one event {#variants}
+
+A footstep or a chime that sounds the same every time soon sounds mechanical. Instead of one file, make a folder
+named after the event and put several files in it. Each time the event happens, one of them plays, picked at random,
+never the same one twice in a row:
+
+```
+sounds/
+  chat/
+    a.ogg
+    b.ogg
+    c.wav
+  whisper.ogg
+```
+
+A loop (`rain_loop`, `music_town`, ...) picks one each time it starts. `sounds.xml` sets the volume and cooldown of
+the event, for all of its files. Each file counts toward the 64 files and 32 MB and is checked like any sound file.
+If your mod has both `sounds/chat.ogg` and `sounds/chat/`, the folder is used and the file is listed as not used; a
+folder inside the folder is not read. The Mods page and `/mods <mod>` show the folder as one line with its number of
+files (`sounds/chat/: applied (3 files, one at random each time)`). **Play** and `/preview <mod> chat` play one of
+them and say which; `/preview <mod> sounds/chat/b.ogg` plays that one.
+
 ## Cues: fishing moments {#cues}
 
 A cue is your own picture and sound for a moment of fishing. The game draws it; no Lua code runs at that moment
