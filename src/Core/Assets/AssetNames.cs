@@ -6,7 +6,7 @@ namespace ShorelandsMods.Core
     // The names a sound or cue file may have.
     internal static class AssetNames
     {
-        public static readonly string[] Zones = { "town", "playerland", "holyland" };
+        public static readonly string[] Zones = { "town", "playerland", "holyland", "frontierisland", "snowisland" };
 
         public static readonly string[] SoundEvents = new[]
         {

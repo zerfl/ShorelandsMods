@@ -113,7 +113,8 @@ function OnPlayerReady()
   update_demo()
 end
 
--- You arrived in a zone ("town", "playerland" = the islands, "holyland", "unknown"), also the first after login.
+-- You arrived in a zone ("town", "playerland" = the islands, "holyland",
+-- "frontierisland", "snowisland", "unknown"), also the first after login.
 function OnZoneChanged(zone)
   event("OnZoneChanged: " .. zone)
   update_demo()

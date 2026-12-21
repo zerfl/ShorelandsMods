@@ -411,10 +411,10 @@ The game has no sounds; a mod adds them. A file in `sounds/` named after an even
 | `item_gained` | you get an item and the "new item" popup shows |
 | `whisper` | a private message arrives |
 | `chat` | a public or global message from another player arrives (your own lines play nothing) |
-| `zone_town`, `zone_playerland`, `zone_holyland` | you arrive in town, on the islands, in the holy land (also at login) |
+| `zone_town`, `zone_playerland`, `zone_holyland`, `zone_frontierisland`, `zone_snowisland` | you arrive in town, on the islands, in the holy land, on Frontier Island, on Snow Island (also at login) |
 | `rain_start`, `rain_stop` | rain starts / stops |
 | `rain_loop` | over and over while it rains |
-| `music_town`, `music_playerland`, `music_holyland` | over and over while you are there |
+| `music_town`, `music_playerland`, `music_holyland`, `music_frontierisland`, `music_snowisland` | over and over while you are there |
 | `music_town_night` (and the others with `_night`) | instead of the music above while it is night, if your mod has it |
 | `ui_open`, `ui_close` | a mod's window opens / closes |
 
@@ -543,7 +543,7 @@ You do not have to wait for an event to test your callback. `/try <mod>` in chat
 mod, for example for the sample above:
 
 ```
-[test] /try my_mod <what> calls its function for an event with made-up values (only this mod hears it): ready (OnPlayerReady); town, playerland, holyland (OnZoneChanged). Or name the function and its values: /try my_mod OnTick 0.1.
+[test] /try my_mod <what> calls its function for an event with made-up values (only this mod hears it): ready (OnPlayerReady); town, playerland, holyland, frontierisland, snowisland (OnZoneChanged). Or name the function and its values: /try my_mod OnTick 0.1.
 ```
 
 `/try my_mod playerland` and then `/try my_mod town` count one trip at once. `/try my_mod whisper Friend hello`

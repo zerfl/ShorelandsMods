@@ -38,7 +38,8 @@ namespace ShorelandsMods.Game.Areas
                 .Needs(player, LuaValue.Nil);
             s.Function(
                     "ZoneGet() -> zone:string|nil",
-                    "where you are: \"town\", \"playerland\" (the islands), \"holyland\" or \"unknown\"; nil when you are "
+                    "where you are: \"town\", \"playerland\" (the islands), \"holyland\", \"frontierisland\", \"snowisland\" "
+                        + "or \"unknown\"; nil when you are "
                         + "not in the world",
                     c => c.Return(Ready ? LuaText.OrNil(ZoneNow()) : LuaValue.Nil)
                 )

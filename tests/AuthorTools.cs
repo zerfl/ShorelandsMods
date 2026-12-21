@@ -504,7 +504,7 @@ CommandRegister('try', 'mine')
         );
         said = Try("t");
         Check(
-            said.Contains("town, playerland, holyland (OnZoneChanged)")
+            said.Contains("town, playerland, holyland, frontierisland, snowisland (OnZoneChanged)")
                 && said.Contains("key toggle (OnKey)")
                 && !said.Contains("OnLightChanged"),
             "/try <mod> lists the shortcuts of the callbacks it has",
