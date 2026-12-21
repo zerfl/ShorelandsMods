@@ -452,16 +452,8 @@ CommandRegister('try', 'mine')
         rig.Mod("r", "function OnRainChanged(r) Out('r', r) end");
         rig.Mod("bad", "function OnZoneChanged(zone) error('boom') end");
         rig.Start();
-        int lines = rig.Env.ChatLines.Count;
-        string Try(string args)
-        {
-            rig.Commands.Type("try " + args);
-            string said = string.Join("|", rig.Env.ChatLines.Skip(lines)).Replace('＂', '"');
-            lines = rig.Env.ChatLines.Count;
-            return said;
-        }
         Check(rig.Env.ChatText.Contains("/try is not available"), "no mod can take /try", rig.Env.ChatText);
-        string said = Try("t town");
+        string said = rig.Try("t town");
         Check(spy.Out.LastOrDefault() == "zone\ttown", "a zone name calls OnZoneChanged with it", said);
         Check(!spy.Out.Any(o => o.StartsWith("other")), "no other mod hears it");
         Check(
@@ -475,51 +467,50 @@ CommandRegister('try', 'mine')
             rig.Env.ChatLines.Last().Contains("not a test") && !rig.Env.ChatLines.Last().Contains("[test]"),
             "outside /try nothing is marked"
         );
-        lines = rig.Env.ChatLines.Count;
-        Try("t whisper Friend see you  at the dock");
+        rig.Try("t whisper Friend see you  at the dock");
         Check(
             spy.Out.Last() == "chat\tprivate\tFriend\tsee you  at the dock",
             "whisper: a private message from the name, the rest as typed",
             spy.Out.Last()
         );
-        Try("t global Friend");
+        rig.Try("t global Friend");
         Check(spy.Out.Last() == "chat\tglobal\tFriend\thello", "a chat line without text says hello");
-        Try("t earn 250");
+        rig.Try("t earn 250");
         Check(spy.Out.Last() == "wallet\t5250\t3\t250\t0", "earn: the wallet now plus the amount", spy.Out.Last());
-        Try("t spend 40");
+        rig.Try("t spend 40");
         Check(spy.Out.Last() == "wallet\t4960\t3\t-40\t0", "spend: a negative change");
-        Try("t item 101 2");
+        rig.Try("t item 101 2");
         Check(
             spy.Out.Last() == "item\t101\tItem 101\t2\t0\tfarming",
             "item: the table OnItemGained gets",
             spy.Out.Last()
         );
-        Try("t koi 160");
+        rig.Try("t koi 160");
         Check(spy.Out.Last() == "item\t9999\tKoi 160\t1\t160\tfarming", "koi: item 9999 with the koi as meta");
-        said = Try("t item 5000");
+        said = rig.Try("t item 5000");
         Check(
             said.Contains("there is no item 5000") && spy.Out.Last().StartsWith("item\t9999"),
             "an unknown item calls nothing",
             said
         );
-        said = Try("t tooltip 101");
+        said = rig.Try("t tooltip 101");
         Check(
             spy.Out.Last() == "tooltip\t101\tnil" && said.Contains("gave \"Seen before\""),
             "tooltip: the table without a count, and the line it returns",
             said
         );
-        Try("t key");
+        rig.Try("t key");
         Check(spy.Out.Last() == "key\ttoggle", "key alone: the mod's only key setting");
-        said = Try("t key F4");
+        said = rig.Try("t key F4");
         Check(
             said.Contains("key takes the id of a key setting: toggle"),
             "key with another word names the key settings",
             said
         );
-        Try("t setting color");
+        rig.Try("t setting color");
         Check(spy.Out.Last() == "setting\tcolor\tWhite", "setting: its id and its value now");
         string LastTwo() => string.Join("|", spy.Out.Skip(spy.Out.Count - 2));
-        said = Try("t snow");
+        said = rig.Try("t snow");
         Check(
             LastTwo() == "rain\ttrue|weather\tsnow"
                 && said.Contains("OnRainChanged(true) ran (")
@@ -527,49 +518,49 @@ CommandRegister('try', 'mine')
             "snow: OnRainChanged( true ) and OnWeatherChanged( \"snow\" ), as the game calls them",
             said
         );
-        Try("t rain stop");
+        rig.Try("t rain stop");
         Check(
             LastTwo() == "rain\tfalse|weather\tclear",
             "rain stop: OnRainChanged( false ) and OnWeatherChanged( \"clear\" )",
             LastTwo()
         );
-        Try("w rain");
+        rig.Try("w rain");
         Check(spy.Out.Last() == "w\train", "a mod with only OnWeatherChanged: that one");
-        Try("r snow stop");
+        rig.Try("r snow stop");
         Check(spy.Out.Last() == "r\tfalse", "a mod with only OnRainChanged: that one");
-        said = Try("w");
+        said = rig.Try("w");
         Check(
             said.Contains("rain, rain stop, snow, snow stop (OnWeatherChanged)"),
             "/try lists rain and snow for it",
             said
         );
-        Try("t melting");
+        rig.Try("t melting");
         Check(spy.Out.Last() == "activity\tmelting", "melting: OnActivityChanged( \"melting\" )");
-        said = Try("t ready");
+        said = rig.Try("t ready");
         Check(
             spy.Out.Last() == "ready" && rig["t"].Status == ModStatus.Loaded && said.Contains("of 250 ms"),
             "ready: OnPlayerReady with init.lua's budget, as the game's call",
             said
         );
-        Try("t OnZoneChanged holyland");
+        rig.Try("t OnZoneChanged holyland");
         Check(spy.Out.Last() == "zone\tholyland", "a callback by name with a typed value");
-        Try("t OnWalletChanged 1 2 \"3\" true");
+        rig.Try("t OnWalletChanged 1 2 \"3\" true");
         Check(
             spy.Out.Last() == "wallet\t1\t2\t3\ttrue",
             "typed values: numbers, quoted text, booleans",
             spy.Out.Last()
         );
-        said = Try("t OnChatMessage hi");
+        said = rig.Try("t OnChatMessage hi");
         Check(said.Contains("gets a table; try whisper"), "a callback that gets a table points to its shortcut", said);
-        said = Try("t day");
+        said = rig.Try("t day");
         Check(said.Contains("it has no function OnLightChanged"), "an event the mod does not handle says so", said);
-        said = Try("t frobnicate");
+        said = rig.Try("t frobnicate");
         Check(
             said.Contains("\"frobnicate\" is nothing /try knows") && said.Contains("/try t lists"),
             "an unknown word says how to list",
             said
         );
-        said = Try("t");
+        said = rig.Try("t");
         Check(
             said.Contains("town, playerland, holyland, frontierisland, snowisland (OnZoneChanged)")
                 && said.Contains("key toggle (OnKey)")
@@ -617,22 +608,22 @@ CommandRegister('try', 'mine')
         var everything = TryCommand.Shortcuts(_ => true, rig.Host.Area<ToolsArea>().FactsOf(rig["all"]));
         var broken = everything
             .Select(x => TryCommand.Example(x.Words))
-            .Where(e => !Try("all " + e).Contains(" ran ("))
+            .Where(e => !rig.Try("all " + e).Contains(" ran ("))
             .ToList();
         Check(
             everything.Count == 21 && broken.Count == 0,
             "the example of every shortcut (the Mods page lists them) works",
             string.Join(", ", broken)
         );
-        said = Try("tt town");
+        said = rig.Try("tt town");
         Check(said.Contains("There is no mod \"tt\"; did you mean t?"), "an unknown mod is named", said);
-        said = Try("bad town");
+        said = rig.Try("bad town");
         Check(
             rig["bad"].Status == ModStatus.Failed && said.Contains("stopped the mod"),
             "an error in the tried callback stops the mod as the event would",
             said
         );
-        said = Try("bad town");
+        said = rig.Try("bad town");
         Check(said.Contains("bad is not running (failed"), "a stopped mod cannot be tried", said);
     }
 }
