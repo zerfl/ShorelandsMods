@@ -3,7 +3,7 @@
        from nuget.org as pinned DLLs (PackageDownload + HintPath) and ship next to the plugin. -->
   <PropertyGroup>
     <!-- The only place of the version: plugin attribute, assembly version, /mods, the Mods page, the package name. -->
-    <VersionPrefix>0.3.0</VersionPrefix>
+    <VersionPrefix>0.3.1</VersionPrefix>
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>ShorelandsMods</AssemblyName>
     <RootNamespace>ShorelandsMods</RootNamespace>

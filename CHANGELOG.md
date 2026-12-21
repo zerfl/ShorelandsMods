@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A mod states the host version it needs in its
 `mod.xml` (`needs_host`).
 
+## [0.3.1] - 2026-12-21
+
+Checked on the game's 0.70c.
+
+### Fixed
+
+- Sounds for the zones the game added in 0.70: `zone_frontierisland`, `zone_snowisland` and their `music_`
+  tracks were refused as unknown names. `ZoneGet` already gave these zones; its description now names them.
+- Falling through melting ice no longer leaves your activity at what it was before (often `"walking"`): it reads
+  as `"idle"` until you wash up.
+
 ## [0.3.0] - 2026-11-27
 
 The first public version.
