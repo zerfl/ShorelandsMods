@@ -474,7 +474,7 @@ static partial class Program
             rig.Run(0.05);
             Check(audio.Playing == "music_town.wav", "zone music starts", audio.Playing);
             sound.SetNight(true);
-            sound.SetRain(true);
+            sound.SetWeather(Weather.Rain);
             rig.Run(0.05);
             Check(audio.Playing == "music_town_night.wav,rain_loop.wav", "night variant and rain loop", audio.Playing);
             sound.SetZone("playerland");
@@ -493,7 +493,7 @@ static partial class Program
 
             // Reload: loops stop, clips are unloaded after the fade, then loaded again.
             sound.SetZone("town");
-            sound.SetRain(false);
+            sound.SetWeather(Weather.Clear);
             sound.SetNight(false);
             rig.Run(0.05);
             int before = audio.Clips.Count;

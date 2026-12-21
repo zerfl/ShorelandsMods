@@ -282,7 +282,10 @@ namespace ShorelandsMods.Core.Areas
             var (plan, problem) = TryCommand.Parse(a.Substring(sp + 1), has, facts);
             if (plan == null)
                 return "[test] Not tried: " + problem + ". /try " + mod.Id + " lists what it has.";
-            return "[test] " + mod.Id + " " + plan.Shown + " " + Run(mod, plan);
+            var ran = new List<string>();
+            for (var p = plan; p != null && mod.Status == ModStatus.Loaded; p = p.Then)
+                ran.Add(p.Shown + " " + Run(mod, p));
+            return "[test] " + mod.Id + " " + string.Join(" ", ran);
         }
 
         public ITryFacts FactsOf(Mod mod) => new ModFacts(mod, Tools);

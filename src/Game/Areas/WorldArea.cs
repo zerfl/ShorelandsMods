@@ -7,7 +7,7 @@ using ShorelandsMods.Core.Areas;
 
 namespace ShorelandsMods.Game.Areas
 {
-    // Ambience everyone sees: light and rain.
+    // Ambience everyone sees: light and weather.
     internal sealed class WorldArea : Area
     {
         // Below this light level it counts as night; the world clock ramps the light from 1 to 0.4.
@@ -16,8 +16,9 @@ namespace ShorelandsMods.Game.Areas
 
         static WorldArea instance;
         GameHook dayNight,
+            snowLook,
             lightEvents;
-        bool? raining;
+        readonly WeatherWatch weather = new WeatherWatch();
         double lastLevel = double.NaN,
             lastChange = double.NegativeInfinity;
         int direction;
@@ -32,10 +33,19 @@ namespace ShorelandsMods.Game.Areas
         protected internal override void Register(AreaSetup s)
         {
             dayNight = s.Hook("NetworkDayNight.Instance, currentIntensity, isRaining", "light and rain", TouchDayNight);
+            snowLook = s.Hook("NetworkDayNight.snow, snowObject", "snow", TouchSnow);
             lightEvents = s.Hook("NetworkDayNight.OnIntensityUpdated", "light change events", SubscribeLight);
             s.Function(
+                    "WeatherGet() -> weather:string|nil",
+                    "\"clear\", \"rain\" or \"snow\": the weather as it looks where you are; nil when you are not in "
+                        + "the world",
+                    c => c.Return(HasDayNight() ? (LuaValue)WeatherNow() : LuaValue.Nil)
+                )
+                .Needs(dayNight, LuaValue.Nil);
+            s.Function(
                     "WeatherIsRaining() -> raining:boolean|nil",
-                    "whether it rains where you are; nil when you are not in the world",
+                    "whether it rains where you are, also while the rain looks like snow (the server has one weather; "
+                        + "WeatherGet tells them apart); nil when you are not in the world",
                     c => c.Return(HasDayNight() ? (LuaValue)Raining() : LuaValue.Nil)
                 )
                 .Needs(dayNight, LuaValue.Nil);
@@ -59,7 +69,13 @@ namespace ShorelandsMods.Game.Areas
             );
             s.Callback(
                 "OnRainChanged( raining:boolean )",
-                "rain started (true) or stopped (false) where you are; not at login (read WeatherIsRaining)"
+                "rain started (true) or stopped (false) where you are, also when it looks like snow; not when it only "
+                    + "changes between rain and snow, not at login (read WeatherIsRaining)"
+            );
+            s.Callback(
+                "OnWeatherChanged( weather:string )",
+                "the weather changed (weather as WeatherGet gives it), also between rain and snow while it keeps "
+                    + "falling; not at login (read WeatherGet)"
             );
         }
 
@@ -67,23 +83,14 @@ namespace ShorelandsMods.Game.Areas
         {
             if (!dayNight.Available)
                 return;
-            var sound = Host.Area<SoundArea>();
-            if (!HasDayNight())
-            {
-                raining = null;
-                sound?.SetRain(false);
-                return;
-            }
-            bool r = Raining();
-            if (raining.HasValue && raining.Value != r)
-            {
-                sound?.Event(r ? "rain_start" : "rain_stop");
-                Host.Fire("OnRainChanged", r);
-            }
-            raining = r;
-            sound?.SetRain(r);
-            sound?.SetNight(Level() < NightBelow);
+            bool inWorld = HasDayNight();
+            weather.Next(Host, inWorld ? WeatherNow() : null);
+            if (inWorld)
+                Host.Area<SoundArea>()?.SetNight(Level() < NightBelow);
         }
+
+        // Without the snow hook (a game before snow) every rain looks like rain.
+        string WeatherNow() => Weather.Of(Raining(), snowLook.Available && SnowShown());
 
         // The light level from the game's event; also tracks its direction for DayStateGet.
         public void Light(double level)
@@ -117,6 +124,14 @@ namespace ShorelandsMods.Game.Areas
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
+        static bool TouchSnow()
+        {
+            if (NetworkDayNight.Instance != null)
+                _ = SnowShown();
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
         static bool SubscribeLight()
         {
             NetworkDayNight.OnIntensityUpdated += level => instance.InGameEvent(() => instance.Light(level));
@@ -128,6 +143,14 @@ namespace ShorelandsMods.Game.Areas
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         static bool Raining() => NetworkDayNight.Instance.isRaining;
+
+        // NetworkDayNight.UsesSnow (private): the snow SyncVar, and the scene has snow to show.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static bool SnowShown()
+        {
+            var d = NetworkDayNight.Instance;
+            return d.snow && d.snowObject != null;
+        }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         static double Level() => NetworkDayNight.Instance.currentIntensity;

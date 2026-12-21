@@ -349,13 +349,24 @@ sealed class FakeAudio : IAudioOut
         );
     }
 
+    // Loop starts and stops with their fade: "start rain_loop.wav 1.5", "stop rain_loop.wav 1.5".
+    public readonly List<string> LoopLog = new List<string>();
+
+    static string Secs(double s) => s.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
     public int StartLoop(int clip, double volume, double fadeSeconds)
     {
         Loops[nextLoop] = Name(clip);
+        LoopLog.Add("start " + Name(clip) + " " + Secs(fadeSeconds));
         return nextLoop++;
     }
 
-    public void StopLoop(int loop, double fadeSeconds) => Loops.Remove(loop);
+    public void StopLoop(int loop, double fadeSeconds)
+    {
+        if (Loops.TryGetValue(loop, out var name))
+            LoopLog.Add("stop " + name + " " + Secs(fadeSeconds));
+        Loops.Remove(loop);
+    }
 
     public readonly HashSet<string> Sounding = new HashSet<string>();
 

@@ -167,9 +167,14 @@ function OnLightChanged(level)
   event("OnLightChanged: " .. level)
 end
 
--- Rain started (true) or stopped (false) where you are.
+-- Rain started (true) or stopped (false) where you are, also when it looks like snow.
 function OnRainChanged(raining)
   event("OnRainChanged: " .. tostring(raining))
+end
+
+-- The weather changed: "clear", "rain" or "snow", also between rain and snow while it keeps falling.
+function OnWeatherChanged(weather)
+  event("OnWeatherChanged: " .. weather)
 end
 
 -- true: an offering of yours joined the running round; false: you have none in it any more.

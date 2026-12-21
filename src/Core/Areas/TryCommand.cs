@@ -37,6 +37,9 @@ namespace ShorelandsMods.Core.Areas
         // OnPlayerReady gets init.lua's budget, as the game's call does; OnItemTooltip's result is shown.
         public bool Setup,
             Ask;
+
+        // The next callback the same event calls.
+        public TryPlan Then;
     }
 
     // The words of /try: named shortcuts for the common events, or a callback's name with plain values.
@@ -67,13 +70,14 @@ namespace ShorelandsMods.Core.Areas
         // Per callback the mod defines, the shortcut words that call it, as the listing shows them.
         public static List<(string Callback, string Words)> Shortcuts(Func<string, bool> has, ITryFacts facts)
         {
+            string weather = string.Join(", ", new[] { "OnRainChanged", "OnWeatherChanged" }.Where(has));
             var all = new List<(string, string)>
             {
                 ("OnPlayerReady", "ready"),
                 ("OnZoneChanged", string.Join(", ", Zones)),
                 ("OnActivityChanged", string.Join(", ", Activities)),
                 ("OnChatMessage", "whisper <name> <text>, chat <name> <text>, global <name> <text>"),
-                ("OnRainChanged", "rain, rain stop"),
+                (weather, "rain, rain stop, snow, snow stop"),
                 ("OnLightChanged", "day, night, light <0 to 1>"),
                 ("OnWalletChanged", "earn <amount>, spend <amount>"),
                 ("OnItemGained", "item <id> [count], koi <id>"),
@@ -92,7 +96,7 @@ namespace ShorelandsMods.Core.Areas
                 ("OnWindowClosed", "closed <window id>"),
                 ("OnServerMessage", MessageWords),
             };
-            return all.Where(s => has(s.Item1)).ToList();
+            return all.Where(s => s.Item1 == weather ? weather.Length > 0 : has(s.Item1)).ToList();
         }
 
         // One command line that works for a shortcut entry: its first form with sample values ("whisper Friend hello").
@@ -131,11 +135,8 @@ namespace ShorelandsMods.Core.Areas
                 plan = Call("OnActivityChanged", word);
             else if (ChatTypes.TryGetValue(word, out var type))
                 (plan, problem) = Chat(word, type, words, what);
-            else if (word == "rain")
-                (plan, problem) =
-                    words.Count == 1 || words[1] == "start" ? Ok(Call("OnRainChanged", true))
-                    : words[1] == "stop" ? Ok(Call("OnRainChanged", false))
-                    : No("rain or rain stop");
+            else if (word == "rain" || word == "snow")
+                (plan, problem) = RainOrSnow(word, words, has);
             else if (word == "day" || word == "night")
                 plan = Call("OnLightChanged", word == "day" ? 1.0 : NightLevel);
             else if (word == "light")
@@ -204,6 +205,22 @@ namespace ShorelandsMods.Core.Areas
             if (values.Count > 4)
                 return No("a callback gets at most 4 values");
             return Ok(Call(callback, values.Select(Value).ToArray()));
+        }
+
+        // The game's weather change calls both callbacks, so each the mod has is called.
+        static (TryPlan, string) RainOrSnow(string word, List<string> words, Func<string, bool> has)
+        {
+            bool start = words.Count == 1 || words[1] == "start";
+            if (!start && words[1] != "stop")
+                return No(word + " or " + word + " stop");
+            var rain = has("OnRainChanged") ? Call("OnRainChanged", start) : null;
+            var weather = has("OnWeatherChanged") ? Call("OnWeatherChanged", start ? word : Weather.Clear) : null;
+            if (rain == null && weather == null)
+                return No("it has no function OnRainChanged or OnWeatherChanged, so " + word + " would call nothing");
+            if (rain == null)
+                return Ok(weather);
+            rain.Then = weather;
+            return Ok(rain);
         }
 
         static (TryPlan, string) Chat(string word, string type, List<string> words, string what)

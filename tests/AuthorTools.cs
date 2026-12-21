@@ -396,6 +396,7 @@ function OnItemGained(i) Out('item', i.id, i.name, i.count, i.meta, i.category) 
 function OnItemTooltip(i) Out('tooltip', i.id, i.count) return 'Seen before' end
 function OnSettingChanged(id, v) Out('setting', id, v) end
 function OnRainChanged(r) Out('rain', r) end
+function OnWeatherChanged(w) Out('weather', w) end
 function OnActivityChanged(a) Out('activity', a) end
 function OnPlayerReady() local n = 0 for i = 1, 400000 do n = n + i end Out('ready') end
 function Plain() GamePrint('not a test') end
@@ -409,6 +410,8 @@ CommandRegister('try', 'mine')
                 + " { id = 'color', ui_name = 'Colour', value_default = 'White', values = { {'White','White'} } } }"
         );
         rig.Mod("other", "function OnZoneChanged(zone) Out('other', zone) end");
+        rig.Mod("w", "function OnWeatherChanged(w) Out('w', w) end");
+        rig.Mod("r", "function OnRainChanged(r) Out('r', r) end");
         rig.Mod("bad", "function OnZoneChanged(zone) error('boom') end");
         rig.Start();
         int lines = rig.Env.ChatLines.Count;
@@ -477,8 +480,31 @@ CommandRegister('try', 'mine')
         );
         Try("t setting color");
         Check(spy.Out.Last() == "setting\tcolor\tWhite", "setting: its id and its value now");
+        string LastTwo() => string.Join("|", spy.Out.Skip(spy.Out.Count - 2));
+        said = Try("t snow");
+        Check(
+            LastTwo() == "rain\ttrue|weather\tsnow"
+                && said.Contains("OnRainChanged(true) ran (")
+                && said.Contains("OnWeatherChanged(\"snow\") ran ("),
+            "snow: OnRainChanged( true ) and OnWeatherChanged( \"snow\" ), as the game calls them",
+            said
+        );
         Try("t rain stop");
-        Check(spy.Out.Last() == "rain\tfalse", "rain stop: OnRainChanged( false )");
+        Check(
+            LastTwo() == "rain\tfalse|weather\tclear",
+            "rain stop: OnRainChanged( false ) and OnWeatherChanged( \"clear\" )",
+            LastTwo()
+        );
+        Try("w rain");
+        Check(spy.Out.Last() == "w\train", "a mod with only OnWeatherChanged: that one");
+        Try("r snow stop");
+        Check(spy.Out.Last() == "r\tfalse", "a mod with only OnRainChanged: that one");
+        said = Try("w");
+        Check(
+            said.Contains("rain, rain stop, snow, snow stop (OnWeatherChanged)"),
+            "/try lists rain and snow for it",
+            said
+        );
         Try("t melting");
         Check(spy.Out.Last() == "activity\tmelting", "melting: OnActivityChanged( \"melting\" )");
         said = Try("t ready");
@@ -524,6 +550,7 @@ CommandRegister('try', 'mine')
                     "OnActivityChanged",
                     "OnChatMessage",
                     "OnRainChanged",
+                    "OnWeatherChanged",
                     "OnLightChanged",
                     "OnWalletChanged",
                     "OnItemGained",

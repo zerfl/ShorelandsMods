@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ShorelandsMods.Core;
+using ShorelandsMods.Core.Areas;
 using ShorelandsMods.Core.Ui;
 
-// What the host observes for mods: wallet changes, offering rounds, item gains, activity.
+// What the host observes for mods: wallet changes, offering rounds, item gains, weather, activity.
 static partial class Program
 {
     static void WalletChanges()
@@ -76,6 +77,103 @@ static partial class Program
         g.Update(6, false, Count);
         items[(3, 0)] = 2;
         Check(g.Update(7, true, Count) == null, "after a relogin the items are the baseline again");
+    }
+
+    // The server's rain shown as rain or snow (WorldArea feeds WeatherWatch every frame): the look's own sounds and
+    // loop, OnWeatherChanged for every change, OnRainChanged only when it starts or stops falling.
+    static void WeatherChanges()
+    {
+        var audio = new FakeAudio();
+        var spy = new SpyArea();
+        using var rig = new Rig(new SoundArea(audio), spy);
+        rig.Mod("snd", null);
+        foreach (var n in new[] { "rain_start", "rain_stop", "rain_loop", "snow_start", "snow_stop", "snow_loop" })
+            rig.WriteBytes("snd", "sounds/" + n + ".wav", Files.Wav(0.2));
+        rig.Mod(
+            "w",
+            "function OnWeatherChanged(w) Out('weather', w) end\nfunction OnRainChanged(r) Out('rain', r) end"
+        );
+        rig.Start();
+        audio.ReadyAll();
+        rig.Host.Area<SoundArea>().SetZone("town");
+        var watch = new WeatherWatch();
+        // raining null: not in the world.
+        string Frame(bool? raining, bool snow)
+        {
+            spy.Out.Clear();
+            audio.Plays.Clear();
+            audio.LoopLog.Clear();
+            watch.Next(rig.Host, raining.HasValue ? Weather.Of(raining.Value, snow) : null);
+            rig.Run(0.05);
+            return string.Join("|", spy.Out)
+                + " / "
+                + string.Join("|", audio.Plays.Select(p => p.Split('@')[0]))
+                + " / "
+                + string.Join("|", audio.LoopLog);
+        }
+        var cases = new (string What, string Got, string Want)[]
+        {
+            ("arriving while it snows: no event, the snow loop", Frame(true, true), " /  / start snow_loop.wav 1.5"),
+            ("snow goes on", Frame(true, true), " /  / "),
+            (
+                "the look turns to rain while it keeps falling",
+                Frame(true, false),
+                "weather\train / snow_stop.wav|rain_start.wav / stop snow_loop.wav 1.5|start rain_loop.wav 1.5"
+            ),
+            (
+                "and back to snow",
+                Frame(true, true),
+                "weather\tsnow / rain_stop.wav|snow_start.wav / stop rain_loop.wav 1.5|start snow_loop.wav 1.5"
+            ),
+            ("it stops", Frame(false, true), "rain\tfalse|weather\tclear / snow_stop.wav / stop snow_loop.wav 1.5"),
+            ("the snow look without rain is clear", Frame(false, true), " /  / "),
+            (
+                "it starts to rain",
+                Frame(true, false),
+                "rain\ttrue|weather\train / rain_start.wav / start rain_loop.wav 1.5"
+            ),
+            ("leaving the world", Frame(null, false), " /  / stop rain_loop.wav 1.5"),
+            ("arriving while it is clear", Frame(false, false), " /  / "),
+            (
+                "it starts to snow",
+                Frame(true, true),
+                "rain\ttrue|weather\tsnow / snow_start.wav / start snow_loop.wav 1.5"
+            ),
+        };
+        CheckEach("weather changes", cases, cases.Length, c => c.Got == c.Want ? null : c.What + " gave " + c.Got);
+    }
+
+    // A sound pack with only rain sounds stays quiet while it snows; mods still hear that it rains.
+    static void RainPackQuietInSnow()
+    {
+        var audio = new FakeAudio();
+        var spy = new SpyArea();
+        using var rig = new Rig(new SoundArea(audio), spy);
+        rig.Mod("snd", null);
+        foreach (var n in new[] { "rain_start", "rain_stop", "rain_loop" })
+            rig.WriteBytes("snd", "sounds/" + n + ".wav", Files.Wav(0.2));
+        rig.Mod("w", "function OnRainChanged(r) Out('rain', r) end");
+        rig.Start();
+        audio.ReadyAll();
+        rig.Host.Area<SoundArea>().SetZone("town");
+        var watch = new WeatherWatch();
+        watch.Next(rig.Host, Weather.Clear);
+        rig.Run(0.05);
+        watch.Next(rig.Host, Weather.Snow);
+        rig.Run(0.05);
+        Check(
+            audio.Plays.Count == 0 && audio.Playing == "" && spy.Out.SequenceEqual(new[] { "rain\ttrue" }),
+            "snow plays no rain sound; OnRainChanged( true )",
+            string.Join("|", audio.Plays) + " / " + audio.Playing
+        );
+        watch.Next(rig.Host, Weather.Rain);
+        rig.Run(0.05);
+        Check(
+            audio.Plays.Select(p => p.Split('@')[0]).SequenceEqual(new[] { "rain_start.wav" })
+                && audio.Playing == "rain_loop.wav",
+            "when it turns to rain the rain sounds play",
+            string.Join("|", audio.Plays) + " / " + audio.Playing
+        );
     }
 
     // Falling through melting ice (the game's DEAD state) is "melting" until the game's state moves on.

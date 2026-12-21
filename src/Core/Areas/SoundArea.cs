@@ -38,7 +38,8 @@ namespace ShorelandsMods.Core.Areas
         double MasterVolume { get; }
     }
 
-    // sounds/ (events by name, loops for rain and zone music) and the Lua functions SoundPlay, SoundLoop, SoundStop.
+    // sounds/ (events by name, loops for the weather and zone music) and the Lua functions SoundPlay, SoundLoop,
+    // SoundStop.
     internal sealed class SoundArea : Area
     {
         public const double Fade = 1.5;
@@ -94,7 +95,7 @@ namespace ShorelandsMods.Core.Areas
             public string Problem;
         }
 
-        // A loop the host plays for the pack (music, rain): which sound, which mod's file, which voice.
+        // A loop the host plays for the pack (music, weather): which sound, which mod's file, which voice.
         sealed class PackLoop
         {
             public string Name;
@@ -107,10 +108,10 @@ namespace ShorelandsMods.Core.Areas
         readonly Dictionary<string, double> lastPlayed = new Dictionary<string, double>();
         readonly List<(int Clip, double At)> retired = new List<(int, double)>();
         PackLoop music,
-            rain;
-        string zone;
-        bool night,
-            raining;
+            weatherLoop;
+        string zone,
+            weather;
+        bool night;
 
         public SoundArea(IAudioOut audio)
         {
@@ -235,7 +236,8 @@ namespace ShorelandsMods.Core.Areas
 
         public void SetNight(bool n) => night = n;
 
-        public void SetRain(bool r) => raining = r;
+        // "clear", "rain" or "snow" (Weather), for the weather loop; null outside the world.
+        public void SetWeather(string w) => weather = w;
 
         protected internal override void Update(double now)
         {
@@ -253,7 +255,8 @@ namespace ShorelandsMods.Core.Areas
                     RunPending(mod, st, now);
             string m = AssetNames.Music(zone, night, n => Ready(pack.WinnerValue(n)));
             music = Follow(music, m);
-            rain = Follow(rain, raining && zone != null && Ready(pack.WinnerValue("rain_loop")) ? "rain_loop" : null);
+            string loop = weather == Weather.Rain || weather == Weather.Snow ? weather + "_loop" : null;
+            weatherLoop = Follow(weatherLoop, loop != null && zone != null ? loop : null);
             for (int i = retired.Count - 1; i >= 0; i--)
                 if (now >= retired[i].At)
                 {
@@ -309,7 +312,7 @@ namespace ShorelandsMods.Core.Areas
             Audio.Drop(GroupOf(mod));
             // A loop playing this mod's file fades out (or over to the next mod's); its clips stay loaded until then.
             music = Follow(music, music?.Name);
-            rain = Follow(rain, rain?.Name);
+            weatherLoop = Follow(weatherLoop, weatherLoop?.Name);
             var st = mod.Find<State>();
             if (st == null)
                 return;
@@ -325,9 +328,9 @@ namespace ShorelandsMods.Core.Areas
         {
             if (music != null)
                 Audio.StopLoop(music.Voice, 0);
-            if (rain != null)
-                Audio.StopLoop(rain.Voice, 0);
-            music = rain = null;
+            if (weatherLoop != null)
+                Audio.StopLoop(weatherLoop.Voice, 0);
+            music = weatherLoop = null;
             foreach (var r in retired)
                 Audio.Unload(r.Clip);
             retired.Clear();

@@ -7,7 +7,8 @@ What it changes
     whisper                     two quiet notes when someone whispers you
     chat                        a tiny tick for public and global chat (not for your own lines)
     zone_town / zone_playerland / zone_holyland   a short tune when you arrive there (also at login)
-    rain_start / rain_stop      rain fading in / out, and rain_loop plays while it rains
+    rain_start / rain_stop      rain fading in / out, and rain_loop plays while it rains (not while the rain
+                                looks like snow: snow has its own snow_start, snow_stop and snow_loop)
     ui_open / ui_close          when a mod window opens / closes
   and a fishing bite cue: when a fish bites, a little white bubble with a "!" hops above you instead of the
   game's yellow "!", with a short "plink".

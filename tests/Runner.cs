@@ -142,6 +142,8 @@ static partial class Program
         new("Observed", WalletChanges),
         new("Observed", OfferingRoundStarts),
         new("Observed", ItemGainCounting),
+        new("Observed", WeatherChanges),
+        new("Observed", RainPackQuietInSnow),
         new("Observed", MeltingActivity),
         new("AuthorTools", OriginalFiles),
         new("AuthorTools", AuthorCommands),

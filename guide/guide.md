@@ -414,11 +414,17 @@ The game has no sounds; a mod adds them. A file in `sounds/` named after an even
 | `zone_town`, `zone_playerland`, `zone_holyland`, `zone_frontierisland`, `zone_snowisland` | you arrive in town, on the islands, in the holy land, on Frontier Island, on Snow Island (also at login) |
 | `rain_start`, `rain_stop` | rain starts / stops |
 | `rain_loop` | over and over while it rains |
+| `snow_start`, `snow_stop` | snow starts / stops |
+| `snow_loop` | over and over while it snows |
 | `music_town`, `music_playerland`, `music_holyland`, `music_frontierisland`, `music_snowisland` | over and over while you are there |
 | `music_town_night` (and the others with `_night`) | instead of the music above while it is night, if your mod has it |
 | `ui_open`, `ui_close` | a mod's window opens / closes |
 | `msg_<key>` (`msg_inventory_full`, `msg_market_sold`, ...) | that server or info line shows in chat; the keys are in `_names.txt` under `[messages]` |
 | `msg_style_info`, `msg_style_success`, `msg_style_warning`, `msg_style_error` | any server or info line of that style that has no `msg_<key>` sound of its own |
+
+**Snow.** The server has one weather, rain, and may show it as snow. While it looks like snow, the snow sounds play
+and the rain sounds do not; a sound pack without `snow_` files is quiet then. When the look changes while it keeps
+falling, the old one's stop and the new one's start play, and the loop crossfades.
 
 An optional `sounds/sounds.xml` sets a volume (0 to 1) and a cooldown (seconds before the same sound may play
 again, useful for chat) per sound:
@@ -432,8 +438,8 @@ again, useful for chat) per sound:
 
 **Rules.** `.ogg` must be Ogg Vorbis; Opus is refused (with a hint). `.wav` always works. A file may be at most
 8 MB; all of a mod's sounds together 32 MB and 64 files. An event sound may be at most 30 seconds, a loop
-(music, rain) 10 minutes, counted as the file really plays (not what its header claims). Everything follows the
-game's master volume. Music changes crossfade.
+(music, rain, snow) 10 minutes, counted as the file really plays (not what its header claims). Everything follows
+the game's master volume. Music changes crossfade.
 
 **Tips.** Make event sounds short and quiet: they play often. Fade the first and last few milliseconds, or you
 hear a click. A loop must end the way it starts. **Play** on the Mods page plays a file now, and the line under it
@@ -542,6 +548,13 @@ end
 **What you are doing.** `PlayerGetActivity()` and `OnActivityChanged( activity )` give `"idle"`, `"walking"`,
 `"farming"`, `"fishing"`, `"talking"` or `"melting"` (you fell through melting ice and wash up at home in a
 moment). Fishing is one `"fishing"` from the cast to the catch, on purpose: no mod can tell when a fish bites.
+
+**The weather.** `WeatherGet()` and `OnWeatherChanged( weather )` give `"clear"`, `"rain"` or `"snow"`. The server
+has one weather, rain, which it may show as snow, so `WeatherIsRaining()` and `OnRainChanged( raining )` say `true`
+while it snows too. Use them when it matters that something falls (fields are watered either way), and `WeatherGet`
+when it matters how it looks. As in the game, `/try <mod> rain` and `/try <mod> snow` call `OnRainChanged(true)` and
+`OnWeatherChanged` with `"rain"` or `"snow"`; `rain stop` and `snow stop` call `OnRainChanged(false)` and
+`OnWeatherChanged("clear")`.
 
 ### Trying a callback now {#try}
 

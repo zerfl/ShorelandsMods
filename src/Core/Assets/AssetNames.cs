@@ -18,6 +18,9 @@ namespace ShorelandsMods.Core
             "rain_start",
             "rain_stop",
             "rain_loop",
+            "snow_start",
+            "snow_stop",
+            "snow_loop",
             "ui_open",
             "ui_close",
         }
@@ -39,7 +42,8 @@ namespace ShorelandsMods.Core
                 ? "message sounds do not play: the host could not read the game's list of messages"
                 : AssetScan.Unknown("sound event", name, SoundNames(messages));
 
-        public static bool IsLoop(string sound) => sound == "rain_loop" || sound.StartsWith("music_");
+        public static bool IsLoop(string sound) =>
+            sound == "rain_loop" || sound == "snow_loop" || sound.StartsWith("music_");
 
         public static readonly string[] CueSlots =
         {
