@@ -57,6 +57,29 @@ This guide writes paths with `/`. Windows shows the same paths with `\`.
 
 To remove a mod, delete its folder. What it changed goes back to the game's own at once.
 
+### The mods that come with it {#examples}
+
+The release puts fifteen example mods in `mods/`, all of them on. Switch off on the Mods page what you do not
+want; each has a `README.txt` saying what it does, its settings and which part of modding it shows.
+
+| Mod | What it does | What it shows a mod maker |
+|---|---|---|
+| `example` | Nothing until you switch on its demo | Every callback, with a comment saying when it runs. Copy it to start your own |
+| `chat_helper` | Timestamps and highlights in chat, `/stats` | Chat display, commands |
+| `koi_checklist` | Every koi, owned or missing (K or `/koi`) | Data tables, a window with a search and filters, a tooltip line |
+| `offering_reminder` | A countdown for the offering round | Timers, notices |
+| `session_stats` | What you earned this session | HUD text, saved data |
+| `stream_ticker` | Your last item and currency as text files for OBS | Export |
+| `icon_pack` | New item and koi icons | Pictures, no code |
+| `ui_skin` | A UI theme and a cursor | Pictures, no code |
+| `sound_pack` | Coins, items, chat, zones, rain, a bite cue | Sounds and a cue, no code |
+| `cozy_sounds` | Footsteps that change with the ground, menu, message and snow sounds | Sound variants, `step_*`, `menu_*`, `msg_*`, `snow_*`, no code |
+| `sales_ledger` | Every koi you sold, with buyer, price and totals (`/sales`) | `OnServerMessage`, a window, saved data, export |
+| `koi_compare` | Another player's CosmiKoi against yours: what you lack, your spares | `OnProfileKoiShown`, `ProfileKoiGet`, a window with filters |
+| `server_alerts` | Announcements, a shutdown countdown, a visitor doorbell, cooldown timers | `OnServerMessage`, a HUD panel, timers |
+| `fishing_journal` | Catches, spooked fish and fish that got away (`/journal`) | Fishing outcomes, `OnActivityChanged`, `OnItemGained` |
+| `step_counter` | Your steps per ground (`/steps`) | `OnStep`, `OnGroundChanged`, `OnMenuOpened`, `MenuGetOpen` |
+
 ### The Mods page
 
 Open it with the menu button at the top right of the screen, then **Settings**, then **Mods**. (At the login
