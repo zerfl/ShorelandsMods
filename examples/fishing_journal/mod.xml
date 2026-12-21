@@ -1,0 +1,8 @@
+<Mod
+  name="Fishing journal"
+  description="Counts your catches, the fish you spooked and the ones that got away, this session and ever, with how many you landed and the koi new to your collection. A small panel while you fish; /journal for the totals."
+  version="1.0.0"
+  author="ShorelandsMods examples"
+  made_for_game="0.70c"
+  needs_host="0.4.0"
+/>
