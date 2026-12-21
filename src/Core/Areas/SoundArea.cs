@@ -162,7 +162,11 @@ namespace ShorelandsMods.Core.Areas
             if (scan.SoundsXml != null)
             {
                 var problems = new List<string>();
-                opts = AssetXml.Sounds(AssetXml.Read(scan.SoundsXml, problems), problems);
+                opts = AssetXml.Sounds(
+                    AssetXml.Read(scan.SoundsXml, problems),
+                    problems,
+                    Host.Area<MessageArea>()?.Table
+                );
                 foreach (var p in problems)
                     st.Ignored.Add(new AssetLine("sounds/sounds.xml", AssetState.Ignored, p));
             }
@@ -217,6 +221,13 @@ namespace ShorelandsMods.Core.Areas
                 return;
             lastPlayed[name] = now;
             Audio.Play(s.Clip, s.Options.Volume, "pack", Limits.SoundVoicesPack);
+        }
+
+        // A server or info line was shown: its own msg_<key> sound if any mod has one, else the one for its style.
+        public void Message(string key, string style)
+        {
+            string own = MessageTable.SoundOf(key);
+            Event(pack?.WinnerValue(own) != null ? own : MessageTable.StyleSound(style));
         }
 
         // Where the player is, for the music; null outside the world.

@@ -82,6 +82,15 @@ static partial class Program
         CheckEach("Tmp escapes every hostile text", Hostile, n, h => RichProblem(TextEscape.Tmp(h), false));
         CheckEach("Chat escapes every hostile text", Hostile, n, h => RichProblem(TextEscape.Chat(h), true));
         CheckEach("Plain is one line", Hostile, n, h => LineProblem(TextEscape.Plain(h)));
+        CheckEach("StripTags leaves no tag and stays within its cap", Hostile, n, h =>
+        {
+            var sw = Stopwatch.StartNew();
+            string s = TextEscape.StripTags(h + h + h, Limits.ServerMessageChars);
+            return Regex.IsMatch(s, "<[A-Za-z/#][^<>]{0,100}>") && !h.Contains("noparse") ? "a tag: " + s
+                : s.Length > Limits.ServerMessageChars ? "too long"
+                : sw.ElapsedMilliseconds > 50 ? sw.ElapsedMilliseconds + " ms"
+                : null;
+        });
         CheckEach("PlainLines has no other break", Hostile, n, h =>
             TextEscape.PlainLines(h).Split('\n').Select(l => LineProblem(l)).FirstOrDefault(p => p != null)
         );

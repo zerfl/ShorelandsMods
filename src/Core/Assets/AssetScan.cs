@@ -38,20 +38,23 @@ namespace ShorelandsMods.Core
         public string SoundsXml,
             CuesXml;
         bool done;
+        MessageTable messages;
 
         public static AssetScan Of(Mod mod)
         {
             var s = mod.Get<AssetScan>();
             if (!s.done)
-                s.Load(mod.Dir);
+                s.Load(mod.Dir, mod.Host?.Area<Areas.MessageArea>()?.Table);
             return s;
         }
 
         public IEnumerable<AssetFile> OfKind(AssetKind kind) => Files.Where(f => f.Kind == kind);
 
-        public void Load(string modDir)
+        // messages: the game's message table, for the msg_ sound names; null while unknown.
+        public void Load(string modDir, MessageTable messages = null)
         {
             done = true;
+            this.messages = messages;
             var found = new List<(string rel, string full)>();
             foreach (var top in new[] { "art", "sounds", "cues" })
             {
@@ -159,9 +162,9 @@ namespace ShorelandsMods.Core
                     }
                     if (!Flat(rel, parts, "sounds/") || !AudioExt(rel, ext))
                         return;
-                    if (!AssetNames.SoundSet.Contains(stem))
+                    if (!AssetNames.IsSound(stem, messages))
                     {
-                        Ignore(rel, Unknown("sound event", stem, AssetNames.SoundEvents));
+                        Ignore(rel, AssetNames.UnknownSound(stem, messages));
                         return;
                     }
                     Add(AssetKind.Sound, stem, rel, full);

@@ -45,8 +45,8 @@ namespace ShorelandsMods.Game.Areas
                 "OnChatMessage( msg:table )",
                 "a player's chat line arrived: { type = \"public\"|\"global\"|\"private\", sender, text }, after the "
                     + "game's ignore list. Your own lines arrive too (sender is then your name, as PlayerGetName gives "
-                    + "it). Server, info and NPC lines (a merchant's \"Thanks for the purchase!\") never arrive; "
-                    + "ChatHighlight and ChatSetTimestamps still decorate them"
+                    + "it). Server and info lines arrive as OnServerMessage; NPC lines (a merchant's \"Thanks for the "
+                    + "purchase!\") never arrive. ChatHighlight and ChatSetTimestamps decorate them all"
             );
         }
 

@@ -62,6 +62,7 @@ namespace ShorelandsMods.Game
             DontDestroyOnLoad(root.gameObject);
             Audio = new AudioOut(this, root);
             areas.Add(new SoundArea(Audio));
+            areas.Add(new MessageArea(new GameMessages(harmony, text => Logger.LogError(text))));
             Art = new ArtStage(harmony);
             areas.Add(Art);
             areas.Add(new ArtArea(Art));

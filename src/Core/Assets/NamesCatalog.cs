@@ -32,6 +32,9 @@ namespace ShorelandsMods.Core
         // while no other plugin does.
         public List<int> KoiShown;
 
+        // The game's message table, for [messages] and the msg_ sounds; null while unknown.
+        public MessageTable Messages;
+
         // Set when something new was learned since the last ToText.
         public bool Changed;
 
@@ -134,12 +137,46 @@ namespace ShorelandsMods.Core
             sb.Append("\n[sounds] sounds/<name>.ogg or .wav\n");
             foreach (var s in AssetNames.SoundEvents)
                 sb.Append(s).Append('\n');
+            if (Messages != null)
+            {
+                sb.Append("-- msg_<key in lower case> plays when that message shows (keys under [messages]);\n");
+                sb.Append("-- msg_style_<style> for a message of that style that has no sound of its own\n");
+                foreach (var style in MessageTable.Styles)
+                    sb.Append(MessageTable.StyleSound(style)).Append('\n');
+            }
             sb.Append("\n[cues] cues/<slot>.png (a strip of frames) and/or cues/<slot>.ogg or .wav. ")
                 .Append("slot<TAB>what the game draws then\n");
             foreach (var s in AssetNames.CueSlots)
                 sb.Append(s).Append('\t').Append(CueRules.GameDraws(s)).Append('\n');
+            sb.Append("\n[messages] OnServerMessage's msg.key, and sounds/msg_<key in lower case>.ogg or .wav. ")
+                .Append("key<TAB>msg.args<TAB>the line<TAB>style\n");
+            if (Messages == null)
+                sb.Append("-- (the host could not read the game's list of messages)\n");
+            else
+            {
+                sb.Append("-- args: name:kind; player and text are text, number, money and seconds numbers, ")
+                    .Append("item { id, meta, name, category }, koi and crop { id, name }; - for none\n");
+                foreach (var e in Messages.Entries)
+                    sb.Append(e.Key)
+                        .Append('\t')
+                        .Append(
+                            e.Params.Length == 0
+                                ? "-"
+                                : string.Join(", ", e.Params.Select(p => p.Name + ":" + KindWord(p.Kind)))
+                        )
+                        .Append('\t')
+                        .Append(OneLine(e.Template))
+                        .Append('\t')
+                        .Append(e.Style)
+                        .Append('\n');
+            }
             return sb.ToString();
         }
+
+        static string KindWord(string kind) =>
+            kind == "RawText" ? "text"
+            : kind == "Duration" ? "seconds"
+            : (kind ?? "").ToLowerInvariant();
 
         static string OneLine(string s) => (s ?? "").Replace('\n', ' ').Replace('\r', ' ').Replace('\t', ' ');
 

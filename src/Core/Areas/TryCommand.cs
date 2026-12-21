@@ -22,6 +22,9 @@ namespace ShorelandsMods.Core.Areas
 
         // Currency and CITB now; null outside the world.
         double[] Wallet();
+
+        // The game's messages, for msg; null without them.
+        MessageArea Messages { get; }
     }
 
     // One callback call made up from what the player typed after "/try <mod>".
@@ -56,7 +59,10 @@ namespace ShorelandsMods.Core.Areas
             ["OnChatMessage"] = "whisper <name> <text>",
             ["OnItemGained"] = "item <id>",
             ["OnItemTooltip"] = "tooltip <item id>",
+            ["OnServerMessage"] = MessageWords,
         };
+
+        const string MessageWords = "msg <KEY> [name=value ...]";
 
         // Per callback the mod defines, the shortcut words that call it, as the listing shows them.
         public static List<(string Callback, string Words)> Shortcuts(Func<string, bool> has, ITryFacts facts)
@@ -84,6 +90,7 @@ namespace ShorelandsMods.Core.Areas
                 ),
                 ("OnItemTooltip", "tooltip <item id>"),
                 ("OnWindowClosed", "closed <window id>"),
+                ("OnServerMessage", MessageWords),
             };
             return all.Where(s => has(s.Item1)).ToList();
         }
@@ -99,6 +106,7 @@ namespace ShorelandsMods.Core.Areas
                 .Replace("<item id>", "101")
                 .Replace("<id> [count]", "101")
                 .Replace("<window id>", "main")
+                .Replace("<KEY> [name=value ...]", "INVENTORY_FULL")
                 .Replace(" [seconds]", "");
         }
 
@@ -157,6 +165,8 @@ namespace ShorelandsMods.Core.Areas
                 (plan, problem) = Setting(words, facts);
             else if (word == "tooltip")
                 (plan, problem) = Tooltip(words, facts);
+            else if (word == "msg")
+                (plan, problem) = Message(words, facts);
             else if (word == "closed")
                 (plan, problem) =
                     words.Count >= 2
@@ -254,6 +264,16 @@ namespace ShorelandsMods.Core.Areas
                 return No("there is no item " + id + " (_names.txt lists them)");
             t["count"] = LuaValue.Nil;
             return Ok(Call("OnItemTooltip", t));
+        }
+
+        static (TryPlan, string) Message(List<string> words, ITryFacts facts)
+        {
+            var (msg, problem) = TryMessage.Make(facts.Messages, words.Skip(1).ToList());
+            if (msg == null)
+                return No(problem);
+            var plan = Call("OnServerMessage", msg.ToLua());
+            plan.Shown = "OnServerMessage(" + msg.Show() + ")";
+            return Ok(plan);
         }
 
         static (TryPlan, string) Key(List<string> words, ITryFacts facts)

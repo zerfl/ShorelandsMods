@@ -26,6 +26,19 @@ namespace ShorelandsMods.Core
             .Concat(Zones.Select(z => "music_" + z + "_night"))
             .ToArray();
 
+        // A sound name: an event above, or with the game's message table a msg_ name (messages: null while unknown).
+        public static bool IsSound(string name, MessageTable messages) =>
+            SoundSet.Contains(name) || messages != null && messages.IsSound(name);
+
+        public static IEnumerable<string> SoundNames(MessageTable messages) =>
+            messages == null ? SoundEvents : SoundEvents.Concat(messages.SoundNames);
+
+        // Why a sound file is not used, for a name IsSound refused.
+        public static string UnknownSound(string name, MessageTable messages) =>
+            messages == null && name.StartsWith("msg_", System.StringComparison.Ordinal)
+                ? "message sounds do not play: the host could not read the game's list of messages"
+                : AssetScan.Unknown("sound event", name, SoundNames(messages));
+
         public static bool IsLoop(string sound) => sound == "rain_loop" || sound.StartsWith("music_");
 
         public static readonly string[] CueSlots =

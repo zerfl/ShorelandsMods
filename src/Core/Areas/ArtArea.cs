@@ -57,6 +57,7 @@ namespace ShorelandsMods.Core.Areas
         {
             claims = new Overrides<ArtImage>(Host.OrderOf);
             namesFile = Path.Combine(Host.Env.ModsDir, "_names.txt");
+            Names.Messages = Host.Area<MessageArea>()?.Table;
             if (File.Exists(namesFile))
                 Names.Merge(ModFiles.ReadText(Host.Env.ModsDir, namesFile, NamesBytes, out _) ?? "");
             WriteNames();

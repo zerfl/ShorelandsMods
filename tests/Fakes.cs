@@ -226,6 +226,14 @@ sealed class Rig : IDisposable
 
     public Mod this[string id] => Host.Find(id);
 
+    // Types /try <args> in chat; the chat lines it printed, with the chat's look-alikes for " < > read back.
+    public string Try(string args)
+    {
+        int from = Env.ChatLines.Count;
+        Commands.Type("try " + args);
+        return string.Join("|", Env.ChatLines.Skip(from)).Replace('＂', '"').Replace('˂', '<').Replace('˃', '>');
+    }
+
     // Gives the running mods Spend(ms): Lua time on the ManualClock. A plain Lua function, not a host function, so the
     // watchdog charges it like a library call (no host credit). Set again after a reload.
     public void GiveSpend()

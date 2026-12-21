@@ -384,7 +384,7 @@ static partial class Program
     {
         var spy = new SpyArea();
         var tools = new FakeTools();
-        using var rig = new Rig(spy, new ToolsArea(tools));
+        using var rig = new Rig(spy, new ToolsArea(tools), new MessageArea(new FakeMessages()));
         rig.Mod(
             "t",
             @"
@@ -531,6 +531,7 @@ CommandRegister('try', 'mine')
                     "OnSettingChanged",
                     "OnItemTooltip",
                     "OnWindowClosed",
+                    "OnServerMessage",
                 }.Select(f => "function " + f + "() end")
             )
         );
@@ -546,7 +547,7 @@ CommandRegister('try', 'mine')
             .Where(e => !Try("all " + e).Contains(" ran ("))
             .ToList();
         Check(
-            everything.Count == 15 && broken.Count == 0,
+            everything.Count == 16 && broken.Count == 0,
             "the example of every shortcut (the Mods page lists them) works",
             string.Join(", ", broken)
         );

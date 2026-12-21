@@ -148,10 +148,17 @@ function OnInventoryChanged()
 end
 
 -- A player's chat line arrived: msg = { type = "public", "global" or "private", sender, text }. Your own lines
--- too. Server, info and shop lines never arrive here. (This log line leaves the text out, so a log you share
--- holds nobody's chat.)
+-- too. Server and info lines arrive at OnServerMessage; what NPCs and shops say never arrives. (This log line
+-- leaves the text out, so a log you share holds nobody's chat.)
 function OnChatMessage(msg)
   event("OnChatMessage: a " .. msg.type .. " line from " .. msg.sender)
+end
+
+-- A server or info line showed in chat: msg = { key (like "MARKET_SOLD"; _names.txt lists them under [messages]),
+-- style ("info", "success", "warning" or "error"), text (the line without colours), args (its values by name,
+-- like msg.args.price) }.
+function OnServerMessage(msg)
+  event("OnServerMessage: " .. msg.key)
 end
 
 -- The day/night light changed: level from 0 (dark) to 1 (full day). Steps during dusk and dawn, once at login.

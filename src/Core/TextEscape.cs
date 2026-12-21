@@ -85,6 +85,60 @@ namespace ShorelandsMods.Core
             return string.Join("\n", lines);
         }
 
+        // Text as rich text shows it, without its tags: "<link=item:5:0>[Hoe]</link>" is "[Hoe]". A tag is a '<', at
+        // most TagChars without '<' that start with a letter, '/' or '#', and a '>'; anything else stays, as TMP shows
+        // it. Inside <noparse> everything stays. Cut to max first, so the work is bounded.
+        public static string StripTags(string input, int max)
+        {
+            if (string.IsNullOrEmpty(input))
+                return input ?? "";
+            if (input.Length > max)
+                input = input.Substring(0, max);
+            if (input.IndexOf('<') < 0)
+                return input;
+            var sb = new StringBuilder(input.Length);
+            bool noparse = false;
+            int i = 0;
+            while (i < input.Length)
+            {
+                char c = input[i];
+                int close = c == '<' ? TagEnd(input, i) : -1;
+                if (close < 0)
+                {
+                    sb.Append(c);
+                    i++;
+                    continue;
+                }
+                string tag = input.Substring(i + 1, close - i - 1);
+                if (noparse && !tag.Equals("/noparse", StringComparison.OrdinalIgnoreCase))
+                    sb.Append(input, i, close + 1 - i);
+                else if (tag.Equals("noparse", StringComparison.OrdinalIgnoreCase))
+                    noparse = true;
+                else if (tag.Equals("/noparse", StringComparison.OrdinalIgnoreCase))
+                    noparse = false;
+                i = close + 1;
+            }
+            return sb.ToString();
+        }
+
+        const int TagChars = 128;
+
+        // The index of the '>' closing a tag that starts at i, or -1.
+        static int TagEnd(string s, int i)
+        {
+            if (i + 1 >= s.Length || !(char.IsLetter(s[i + 1]) || s[i + 1] == '/' || s[i + 1] == '#'))
+                return -1;
+            int last = Math.Min(s.Length - 1, i + 1 + TagChars);
+            for (int j = i + 1; j <= last; j++)
+            {
+                if (s[j] == '>')
+                    return j;
+                if (s[j] == '<')
+                    return -1;
+            }
+            return -1;
+        }
+
         // The game's fonts have no "…".
         public static string Clip(string s, int max) => s.Length <= max ? s : s.Substring(0, max - 3) + "...";
     }

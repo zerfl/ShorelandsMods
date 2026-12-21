@@ -80,6 +80,9 @@ namespace ShorelandsMods.Core
         public const int ChatLinksPerMod = 64;
         public const int HostLineChars = 1000;
         public const int LogLineChars = 1000;
+
+        // A server or info line and each of its texts, as OnServerMessage gets them (the game's lines are short).
+        public const int ServerMessageChars = 2000;
         public const int LogCharsPerSecond = 20_000;
 
         // Sounds: per file, per mod, and voices. Clips stay compressed in memory, so bytes are about file bytes.

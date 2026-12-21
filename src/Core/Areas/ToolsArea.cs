@@ -364,6 +364,8 @@ namespace ShorelandsMods.Core.Areas
             public LuaTable Item(int id, int count, int meta) => tools.ItemTable(id, count, meta);
 
             public double[] Wallet() => tools.Wallet();
+
+            public MessageArea Messages => mod.Host.Area<MessageArea>();
         }
     }
 }

@@ -417,6 +417,8 @@ The game has no sounds; a mod adds them. A file in `sounds/` named after an even
 | `music_town`, `music_playerland`, `music_holyland`, `music_frontierisland`, `music_snowisland` | over and over while you are there |
 | `music_town_night` (and the others with `_night`) | instead of the music above while it is night, if your mod has it |
 | `ui_open`, `ui_close` | a mod's window opens / closes |
+| `msg_<key>` (`msg_inventory_full`, `msg_market_sold`, ...) | that server or info line shows in chat; the keys are in `_names.txt` under `[messages]` |
+| `msg_style_info`, `msg_style_success`, `msg_style_warning`, `msg_style_error` | any server or info line of that style that has no `msg_<key>` sound of its own |
 
 An optional `sounds/sounds.xml` sets a volume (0 to 1) and a cooldown (seconds before the same sound may play
 again, useful for chat) per sound:
@@ -883,8 +885,8 @@ Timestamp codes: `%H` hour, `%M` minute, `%S` second, `%I` hour of 12, `%p` AM/P
 Up to 32 words per mod, each up to 40 characters. `ChatHighlightClear()` removes yours.
 
 **Read chat.** `OnChatMessage( msg )` gets every player's line, yours too: `msg.type` is `"public"`, `"global"` or
-`"private"`, plus `msg.sender` and `msg.text`. Server, info and shop lines do not arrive: a line arrives only when
-its sender is a player.
+`"private"`, plus `msg.sender` and `msg.text`. Server and info lines come to `OnServerMessage` (below); what NPCs
+and shops say does not arrive.
 
 ```lua sample=whispers file=init.lua
 local whispers = 0
@@ -898,6 +900,32 @@ end
 ```
 
 `/try <mod> whisper Friend hello` gives it a whisper from Friend without anyone sending one.
+
+**Read server and info lines.** `OnServerMessage( msg )` gets every line the game shows in chat from the server or
+about your own actions: "Your inventory is full.", "Bob bought your Golden Koi for 500.", announcements, "The fish
+got away.". You do not have to pick the line apart: `msg.key` names it (`"MARKET_SOLD"`), `msg.args` holds its
+values by name, `msg.style` is `"info"`, `"success"`, `"warning"` or `"error"`, and `msg.text` is the line as
+shown, without colours:
+
+```lua sample=servermsg file=init.lua
+local earned = 0
+
+function OnServerMessage(msg)
+  if msg.key == "MARKET_SOLD" then
+    earned = earned + msg.args.price
+    NoticeShow(msg.args.buyer .. " bought your " .. msg.args.koi.name)
+    HudText("sold", "Sold: " .. TextNumber(earned), { anchor = "bottom_left" })
+  end
+end
+```
+
+`_names.txt` lists every key under `[messages]` with its values and the line it makes, like
+`MARKET_SOLD  buyer:player, koi:koi, price:money  {buyer} bought your {koi} for {price}.  info`: each value's name,
+then its kind, one of `text`, `player`, `number`, `money`, `seconds`, `item`, `koi` and `crop`. A `text` or `player`
+value is text, a `number`, `money` or `seconds` value a number, an `item` `{ id, meta, name, category }`, a `koi` or
+`crop` `{ id, name }`. A line the game does not show again (the same "Can't fish there." twice within a moment) does not
+arrive twice. `/try <mod> msg MARKET_SOLD buyer=Bob koi=69 price=500` calls it without selling anything; values you
+leave out get sample ones.
 
 **Write in chat.** `GamePrint( text )` shows a line in your own chat. Nothing is sent to anyone. The line starts
 with your mod's id and is violet, so a player can always tell a mod's line from the game's:
@@ -1022,7 +1050,8 @@ WalletGetCurrency() -> currency:number|nil  -- your currency (the number on the 
 Search for a word of what you want to do (`koi`, `wallet`, `chat`, `window`), not for a function name you guess.
 
 `_names.txt` has a section per kind of file: `[textures]` (name, then size), `[items]` (id, size, name), `[koi]`
-(id, name), `[sounds]` and `[cues]`. To find the id of an item or koi, search for its name.
+(id, name), `[sounds]`, `[cues]` and `[messages]` (every server and info line: its key, its values, the line and
+its style). To find the id of an item or koi, search for its name.
 
 ## When something goes wrong {#wrong}
 

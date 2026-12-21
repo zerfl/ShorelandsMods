@@ -70,17 +70,19 @@ namespace ShorelandsMods.Core
             problems.Add("and " + more + " more problems");
         }
 
-        public static Dictionary<string, SoundOptions> Sounds(string text, List<string> problems)
+        public static Dictionary<string, SoundOptions> Sounds(
+            string text,
+            List<string> problems,
+            MessageTable messages = null
+        )
         {
             var result = new Dictionary<string, SoundOptions>();
             foreach (var (e, line) in Entries(text, "Sounds", "Sound", "sounds/sounds.xml", problems))
             {
                 string name = e.GetAttribute("name");
-                if (!AssetNames.SoundSet.Contains(name))
+                if (!AssetNames.IsSound(name, messages))
                 {
-                    problems.Add(
-                        At(line, "sounds.xml") + AssetScan.Unknown("sound event", name, AssetNames.SoundEvents)
-                    );
+                    problems.Add(At(line, "sounds.xml") + AssetNames.UnknownSound(name, messages));
                     continue;
                 }
                 var o = new SoundOptions();

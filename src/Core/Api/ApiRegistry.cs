@@ -203,6 +203,7 @@ namespace ShorelandsMods.Core
             "World",
             "Offerings",
             "Chat",
+            "Server messages",
             "Chat display",
             "Commands",
             "HUD",
