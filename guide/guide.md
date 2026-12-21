@@ -22,7 +22,8 @@ sounds, show text and windows on your screen, add chat commands that only you us
 A mod cannot press anything for you, and it cannot see fishing timing, market stalls or other players (a mod's
 line in an item tooltip, `OnItemTooltip`, is asked only for your own items: never for another player's
 inventory, a trade partner's offer or the offering results). That is on purpose: the game's developer allows client mods as long as they give nobody an unfair advantage. Because
-mods are built so that they cannot do these things, any mod is safe to share and safe to install.
+mods are built so that they cannot do these things, any mod is safe to share and safe to install. Of another
+player, a mod sees only what the game shows you: their chat lines and the CosmiKoi list you open on their profile.
 
 If you want more than this, you need a real plugin: a C# BepInEx plugin, which is a programmer's job and falls
 under the developer's rule that plugins giving an unfair advantage must never be shared.
@@ -1073,7 +1074,7 @@ with a chat line. A command is typed with its slash (see [Typing commands](#comm
 only, and the game's suggestion box lists it as soon as the mod has registered it. The host's own commands:
 `/mods`, `/mods <mod>`, `/mods off <mod>`, `/mods on <mod>`, `/reloadmods`, `/inspect`, `/export`, `/preview`, `/try`.
 
-## Game menus {#menus}
+## Game menus and profiles {#menus}
 
 `InventoryIsOpen()` is true while your bag is open. The game's other windows have names too, and your mod's
 `OnMenuOpened( name )` and `OnMenuClosed( name )` are called when one opens or closes:
@@ -1112,6 +1113,26 @@ function OnMenuClosed(name) show() end
 
 A sound for a menu needs no Lua: `sounds/menu_open_inventory.ogg` (see [sounds](#sounds)). Try the callbacks with
 `/try <mod> menu shop` and `/try <mod> menu shop closed`.
+
+**Someone's CosmiKoi.** A click on the CosmiKoi box of a profile opens the list of CosmiKoi that player owns. Your
+mod gets the same list: `OnProfileKoiShown( player, koi )`, with the name the profile shows and `koi` as `{ [koi
+id] = how many }`, the way `WalletGetKoiCounts()` gives your statue's. `ProfileKoiGet()` gives both while that
+window is open. A mod cannot ask for anyone's list; it sees only the one you opened.
+
+```lua sample=profilekoi file=init.lua
+function OnProfileKoiShown(player, koi)
+  local mine = WalletGetKoiCounts() or {}
+  local lacking = 0
+  for id in pairs(koi) do
+    if not mine[id] then
+      lacking = lacking + 1
+    end
+  end
+  GamePrint(player .. " owns " .. lacking .. " kinds of CosmiKoi your statue lacks.")
+end
+```
+
+`/try <mod> profilekoi Friend 69x2 160` calls it as if Friend owned two of koi 69 and one of koi 160.
 
 ## Notices, timers, sounds, text files {#more}
 

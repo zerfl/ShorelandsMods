@@ -604,6 +604,7 @@ CommandRegister('try', 'mine')
                     "OnServerMessage",
                     "OnMenuOpened",
                     "OnMenuClosed",
+                    "OnProfileKoiShown",
                 }.Select(f => "function " + f + "() end")
             )
         );
@@ -619,7 +620,7 @@ CommandRegister('try', 'mine')
             .Where(e => !Try("all " + e).Contains(" ran ("))
             .ToList();
         Check(
-            everything.Count == 20 && broken.Count == 0,
+            everything.Count == 21 && broken.Count == 0,
             "the example of every shortcut (the Mods page lists them) works",
             string.Join(", ", broken)
         );

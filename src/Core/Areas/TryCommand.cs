@@ -63,7 +63,9 @@ namespace ShorelandsMods.Core.Areas
             ["OnItemGained"] = "item <id>",
             ["OnItemTooltip"] = "tooltip <item id>",
             ["OnServerMessage"] = MessageWords,
+            ["OnProfileKoiShown"] = ProfileKoiWords,
         };
+        const string ProfileKoiWords = "profilekoi <name> <koi id>[x<count>] ...";
 
         const string MessageWords = "msg <KEY> [name=value ...]";
 
@@ -99,6 +101,7 @@ namespace ShorelandsMods.Core.Areas
                 ("OnServerMessage", MessageWords),
                 ("OnMenuOpened", "menu <name>"),
                 ("OnMenuClosed", "menu <name> closed"),
+                ("OnProfileKoiShown", ProfileKoiWords),
             };
             return all.Where(s => s.Item1 == weather ? weather.Length > 0 : has(s.Item1)).ToList();
         }
@@ -115,6 +118,7 @@ namespace ShorelandsMods.Core.Areas
                 .Replace("<id> [count]", "101")
                 .Replace("<window id>", "main")
                 .Replace("<KEY> [name=value ...]", "INVENTORY_FULL")
+                .Replace(ProfileKoiWords, "profilekoi Friend 69x2 160")
                 .Replace("menu <name>", "menu inventory")
                 .Replace(" [seconds]", "")
                 .Replace("ground <ground>", "ground snow")
@@ -184,6 +188,8 @@ namespace ShorelandsMods.Core.Areas
                         : No("closed needs the window's id, like closed main");
             else if (word == "menu")
                 (plan, problem) = Menu(words);
+            else if (word == "profilekoi")
+                (plan, problem) = ProfileKoi(words);
             else
                 return No("\"" + first + "\" is nothing /try knows");
             if (plan == null)
@@ -332,6 +338,44 @@ namespace ShorelandsMods.Core.Areas
             return Ok(Call(words.Count == 3 ? "OnMenuClosed" : "OnMenuOpened", words[1]));
         }
 
+        public const int MaxKoiCount = 9999;
+
+        // "69x2" is two of koi 69, "160" one of koi 160.
+        static (TryPlan, string) ProfileKoi(List<string> words)
+        {
+            const string like = "like profilekoi Friend 69x2 160";
+            if (words.Count < 2)
+                return No("profilekoi needs the profile's name and koi ids, " + like);
+            var counts = new SortedDictionary<int, int>();
+            foreach (var w in words.Skip(2))
+            {
+                var parts = w.ToLowerInvariant().Split('x');
+                int n = 1;
+                if (
+                    parts.Length > 2
+                    || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int id)
+                    || (
+                        parts.Length == 2
+                        && (
+                            !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out n)
+                            || n < 1
+                            || n > MaxKoiCount
+                        )
+                    )
+                )
+                    return No(
+                        "\""
+                            + TextEscape.Clip(w, 40)
+                            + "\" is no koi id with a count (1 to "
+                            + MaxKoiCount
+                            + "), "
+                            + like
+                    );
+                counts[id] = Math.Min(MaxKoiCount, (counts.TryGetValue(id, out int had) ? had : 0) + n);
+            }
+            return Ok(Call("OnProfileKoiShown", words[1], KoiCounts.Table(counts)));
+        }
+
         static (TryPlan, string) Key(List<string> words, ITryFacts facts)
         {
             string id =
@@ -434,6 +478,15 @@ namespace ShorelandsMods.Core.Areas
                     return v.Read<bool>() ? "true" : "false";
                 case LuaValueType.Table:
                     var t = v.Read<LuaTable>();
+                    if (!t.Any(kv => kv.Key.Type == LuaValueType.String))
+                        return "{ "
+                            + string.Join(
+                                ", ",
+                                t.Where(kv => kv.Key.Type == LuaValueType.Number)
+                                    .OrderBy(kv => kv.Key.Read<double>())
+                                    .Select(kv => "[" + Show(kv.Key) + "] = " + Show(kv.Value))
+                            )
+                            + " }";
                     var keys = new[] { "type", "sender", "text", "id", "name", "count", "meta", "category" };
                     return "{ "
                         + string.Join(

@@ -143,6 +143,7 @@ static partial class Program
         new("Menus", MenuNaming),
         new("Menus", GameMenus),
         new("Menus", MenuNameRefused),
+        new("Menus", ProfileKoi),
         new("Menus", TryMenus),
         new("Observed", WalletChanges),
         new("Observed", OfferingRoundStarts),

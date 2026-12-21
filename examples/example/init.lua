@@ -207,6 +207,16 @@ function OnMenuClosed(name)
   event("OnMenuClosed: " .. name)
 end
 
+-- You opened the CosmiKoi list on a profile (yours or another player's): player is the name it shows, koi is
+-- { [koi id] = how many } that player owns.
+function OnProfileKoiShown(player, koi)
+  local kinds = 0
+  for _ in pairs(koi) do
+    kinds = kinds + 1
+  end
+  event("OnProfileKoiShown: " .. player .. " owns " .. kinds .. " kinds of CosmiKoi")
+end
+
 -- Ten times a second; seconds since the last time (about 0.1). Keep it small: read, compare, update on a change.
 -- function OnTick(seconds)
 -- end

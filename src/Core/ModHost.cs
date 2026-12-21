@@ -506,9 +506,12 @@ namespace ShorelandsMods.Core
         public void Fire(string callback, int argc, Args args) => FireCore(callback, argc, args, null);
 
         // For a table argument: every mod gets its own copy.
-        public void Fire(string callback, Func<LuaValue> fresh) => FireCore(callback, 1, default, fresh);
+        public void Fire(string callback, Func<LuaValue> fresh) =>
+            FireCore(callback, 1, default, () => new Args(fresh()));
 
-        void FireCore(string callback, int argc, Args args, Func<LuaValue> fresh, Budget? budget = null)
+        public void Fire(string callback, int argc, Func<Args> fresh) => FireCore(callback, argc, default, fresh);
+
+        void FireCore(string callback, int argc, Args args, Func<Args> fresh, Budget? budget = null)
         {
             foreach (var mod in snapshot)
             {
@@ -517,15 +520,7 @@ namespace ShorelandsMods.Core
                 var fn = mod.Lua.Global(callback);
                 if (fn.Type != LuaValueType.Function)
                     continue;
-                Invoke(
-                    mod,
-                    callback,
-                    fn,
-                    argc,
-                    fresh != null ? new Args(fresh()) : args,
-                    out _,
-                    budget ?? Limits.Callback
-                );
+                Invoke(mod, callback, fn, argc, fresh != null ? fresh() : args, out _, budget ?? Limits.Callback);
             }
         }
 

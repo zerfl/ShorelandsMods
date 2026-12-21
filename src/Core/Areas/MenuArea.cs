@@ -3,14 +3,15 @@ using Lua;
 
 namespace ShorelandsMods.Core.Areas
 {
-    // The game side of the game menus (Game/Areas/GameMenus.cs; a fake offline). Its hooks call MenuArea's Opened
-    // and Closed from inside the game's own methods.
+    // The game side of the game menus (Game/Areas/GameMenus.cs; a fake offline). Its hooks call MenuArea's Opened,
+    // Closed and KoiShown from inside the game's own methods.
     internal interface IGameMenus
     {
         // Each patches its part of the game; false (or a throw) when a game update removed it.
         bool HookMenus();
         bool HookSettings();
         bool HookInventory();
+        bool HookProfileKoi();
 
         bool InWorld { get; }
         bool InventoryOpen { get; }
@@ -19,14 +20,17 @@ namespace ShorelandsMods.Core.Areas
         bool Exists(object menu);
     }
 
-    // The game's menus: which are open, their callbacks and sounds.
+    // The game's menus: which are open, their callbacks and sounds, and the CosmiKoi list a profile shows.
     internal sealed class MenuArea : Area
     {
         readonly IGameMenus game;
         readonly OpenMenus open = new OpenMenus();
         GameHook menus,
             settings,
-            inventory;
+            inventory,
+            koi;
+        string koiPlayer;
+        SortedDictionary<int, int> koiCounts;
 
         public MenuArea(IGameMenus game)
         {
@@ -44,6 +48,11 @@ namespace ShorelandsMods.Core.Areas
             );
             settings = s.Hook("SettingsMenu.Open, Close", "the settings menu as a game menu", game.HookSettings);
             inventory = s.Hook("InventoryUIHandler.IsOpen", "whether your inventory is open", game.HookInventory);
+            koi = s.Hook(
+                "PlayerProfileUI.OpenCosmiKoiWindow, currentProfile",
+                "the CosmiKoi list of a profile",
+                game.HookProfileKoi
+            );
             s.Function(
                     "InventoryIsOpen() -> open:boolean|nil",
                     "true while your inventory (the bag window) is open; nil when you are not in the world",
@@ -64,6 +73,17 @@ namespace ShorelandsMods.Core.Areas
                     c => c.Return(game.InWorld ? List(open.Names()) : LuaValue.Nil)
                 )
                 .Needs(menus, LuaValue.Nil);
+            s.Function(
+                    "ProfileKoiGet() -> player:string|nil, koi:table|nil",
+                    "while a profile's CosmiKoi window is open: the name the profile shows and the CosmiKoi that "
+                        + "player owns, { [koi id] = how many } as WalletGetKoiCounts gives; nil, nil when no such "
+                        + "window is open (it closed, or another profile opened)",
+                    c =>
+                        koiCounts != null && game.InWorld
+                            ? c.Return(koiPlayer, KoiCounts.Table(koiCounts))
+                            : c.Return(LuaValue.Nil, LuaValue.Nil)
+                )
+                .Needs(koi, LuaValue.Nil);
             s.Callback(
                 "OnMenuOpened( name:string )",
                 "a game menu opened: "
@@ -75,6 +95,12 @@ namespace ShorelandsMods.Core.Areas
                 "OnMenuClosed( name:string )",
                 "a game menu closed, also when it went away with the world (logout): each OnMenuOpened gets one "
                     + "OnMenuClosed with the same name"
+            );
+            s.Callback(
+                "OnProfileKoiShown( player:string, koi:table )",
+                "you opened the CosmiKoi window on a profile (also your own) and the game showed the list: the name "
+                    + "the profile shows and { [koi id] = how many }, as ProfileKoiGet gives. Not for an answer that "
+                    + "came after the profile closed (the game shows none)"
             );
         }
 
@@ -122,8 +148,25 @@ namespace ShorelandsMods.Core.Areas
             Gone(name);
         }
 
+        // The profile's CosmiKoi window shows this list (the game opened it in answer to the player's click).
+        public void KoiShown(string player, int[] koi)
+        {
+            if (!game.InWorld || !open.Has(MenuNames.ProfileKoi))
+                return;
+            var counts = KoiCounts.Of(koi);
+            koiPlayer = player ?? "";
+            koiCounts = counts;
+            string name = koiPlayer;
+            Host.Post(() => Host.Fire("OnProfileKoiShown", 2, () => new Args(name, KoiCounts.Table(counts))));
+        }
+
         void Gone(string name)
         {
+            if (name == MenuNames.ProfileKoi)
+            {
+                koiPlayer = null;
+                koiCounts = null;
+            }
             Host.Post(() => Host.Fire("OnMenuClosed", name));
         }
 

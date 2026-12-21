@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Lua;
 
 namespace ShorelandsMods.Core
 {
@@ -115,5 +116,26 @@ namespace ShorelandsMods.Core
         public bool Has(string name) => open.Exists(e => e.Name == name);
 
         int IndexOf(object menu) => open.FindIndex(e => ReferenceEquals(e.Menu, menu));
+    }
+
+    // A list of koi ids, one entry per koi owned, as counts.
+    internal static class KoiCounts
+    {
+        public static SortedDictionary<int, int> Of(int[] ids)
+        {
+            var counts = new SortedDictionary<int, int>();
+            foreach (int id in ids ?? Array.Empty<int>())
+                counts[id] = (counts.TryGetValue(id, out int n) ? n : 0) + 1;
+            return counts;
+        }
+
+        // { [koi id] = count }, as WalletGetKoiCounts gives.
+        public static LuaTable Table(SortedDictionary<int, int> counts)
+        {
+            var t = new LuaTable(0, counts.Count);
+            foreach (var kv in counts)
+                t[kv.Key] = kv.Value;
+            return t;
+        }
     }
 }

@@ -17,10 +17,12 @@ sealed class FakeMenus : IGameMenus
 
     public bool HookInventory() => true;
 
+    public bool HookProfileKoi() => true;
+
     public bool Exists(object menu) => !Destroyed.Contains(menu);
 }
 
-// Game menus (InventoryIsOpen, MenuGetOpen, OnMenuOpened/Closed, menu sounds).
+// Game menus (InventoryIsOpen, MenuGetOpen, OnMenuOpened/Closed, menu sounds) and a profile's CosmiKoi.
 static partial class Program
 {
     const string MenuSpy =
@@ -48,6 +50,12 @@ function OnMenuClosed(name) Out('closed', name, MenuIsOpen(name), table.concat(M
         Check(
             MenuNames.Of("ModWindowView", false, false) == null && MenuNames.Of("Dialog", false, false) == null,
             "a window that is not the game's is no game menu"
+        );
+        var counts = KoiCounts.Of(new[] { 160, 69, 69 });
+        Check(
+            string.Join(",", counts.Select(kv => kv.Key + "x" + kv.Value)) == "69x2,160x1"
+                && KoiCounts.Of(null).Count == 0,
+            "one koi id per koi owned becomes counts"
         );
     }
 
@@ -170,6 +178,85 @@ function OnMenuClosed(name) Out('closed', name, MenuIsOpen(name), table.concat(M
         );
     }
 
+    static void ProfileKoi()
+    {
+        var spy = new SpyArea();
+        var game = new FakeMenus();
+        var menus = new MenuArea(game);
+        using var rig = new Rig(spy, menus);
+        rig.Mod(
+            "k",
+            MenuSpy
+                + @"
+local function list(koi)
+  if not koi then return 'nil' end
+  local ids = {}
+  for id, n in pairs(koi) do ids[#ids + 1] = id .. 'x' .. n end
+  table.sort(ids)
+  return table.concat(ids, ',')
+end
+function OnProfileKoiShown(player, koi)
+  local p, now = ProfileKoiGet()
+  Out('koi', player, list(koi), p, list(now))
+  koi[69] = 99
+end
+function Get()
+  local p, koi = ProfileKoiGet()
+  Out('get', tostring(p), list(koi))
+end
+"
+        );
+        rig.Mod("k2", "function OnProfileKoiShown(player, koi) Out('k2', koi[69]) end");
+        rig.Start();
+        var lua = rig["k"].Lua;
+        void Get() => lua.Call(lua.Global("Get"), Limits.Callback);
+        object profile = new object(),
+            window = new object();
+
+        menus.Opened(profile, MenuNames.Of("PlayerProfileUI", true, false));
+        menus.KoiShown("Bob", new[] { 69, 69, 160 });
+        rig.Run(0.05);
+        Check(
+            spy.Out.SingleOrDefault() == "opened\tprofile\tfalse\ttrue\tprofile",
+            "a list without the profile's CosmiKoi window open reaches no mod",
+            string.Join("|", spy.Out)
+        );
+        spy.Out.Clear();
+
+        menus.Opened(window, MenuNames.Of("OtherstoneStatueMenu", true, true));
+        menus.KoiShown("Bob", new[] { 69, 69, 160 });
+        Check(spy.Out.Count == 0, "no Lua runs inside the game's call");
+        rig.Run(0.05);
+        Check(
+            string.Join("|", spy.Out)
+                == "opened\tprofile_koi\tfalse\ttrue\tprofile,profile_koi|koi\tBob\t160x1,69x2\tBob\t160x1,69x2|k2\t2",
+            "OnMenuOpened, then OnProfileKoiShown once with the counts; each mod its own table",
+            string.Join("|", spy.Out)
+        );
+        spy.Out.Clear();
+        Get();
+        Check(spy.Out.Single() == "get\tBob\t160x1,69x2", "ProfileKoiGet while the window is open", spy.Out.Single());
+        spy.Out.Clear();
+
+        menus.Closed(window);
+        rig.Run(0.05);
+        Get();
+        Check(
+            string.Join("|", spy.Out) == "closed\tprofile_koi\tfalse\tprofile|get\tnil\tnil",
+            "closed: OnMenuClosed, and ProfileKoiGet gives nil, nil",
+            string.Join("|", spy.Out)
+        );
+        spy.Out.Clear();
+
+        menus.Opened(window, "profile_koi");
+        menus.KoiShown("Bob", new[] { 1 });
+        game.Destroyed.Add(window);
+        rig.Run(0.05);
+        spy.Out.Clear();
+        Get();
+        Check(spy.Out.Single() == "get\tnil\tnil", "a window gone without closing drops its list", spy.Out.Single());
+    }
+
     static void TryMenus()
     {
         var spy = new SpyArea();
@@ -179,6 +266,12 @@ function OnMenuClosed(name) Out('closed', name, MenuIsOpen(name), table.concat(M
             @"
 function OnMenuOpened(name) Out('opened', name) end
 function OnMenuClosed(name) Out('closed', name) end
+function OnProfileKoiShown(player, koi)
+  local ids = {}
+  for id, n in pairs(koi) do ids[#ids + 1] = id .. 'x' .. n end
+  table.sort(ids)
+  Out('koi', player, table.concat(ids, ','))
+end
 "
         );
         rig.Start();
@@ -186,16 +279,33 @@ function OnMenuClosed(name) Out('closed', name) end
         Check(spy.Out.LastOrDefault() == "opened\tshop", "menu <name>: OnMenuOpened");
         rig.Try("t menu shop closed");
         Check(spy.Out.LastOrDefault() == "closed\tshop", "menu <name> closed: OnMenuClosed");
+        string said = rig.Try("t profilekoi Bob 69x2 160");
+        Check(
+            spy.Out.LastOrDefault() == "koi\tBob\t160x1,69x2"
+                && said.Contains("OnProfileKoiShown(\"Bob\", { [69] = 2, [160] = 1 }) ran ("),
+            "profilekoi: the name and the counts, shown as Lua writes them",
+            said
+        );
+        rig.Try("t profilekoi Bob 160 160x3");
+        Check(spy.Out.LastOrDefault() == "koi\tBob\t160x4", "the same koi twice adds up", spy.Out.LastOrDefault());
         int calls = spy.Out.Count;
-        string said = rig.Try("t menu shopp");
+        said = rig.Try("t menu shopp");
         Check(
             said.Contains("the names are inventory, profile") && spy.Out.Count == calls,
             "an unknown menu lists the names and calls nothing",
             said
         );
+        said = rig.Try("t profilekoi Bob 69x0");
+        Check(
+            said.Contains("\"69x0\" is no koi id with a count") && spy.Out.Count == calls,
+            "a bad koi word calls nothing",
+            said
+        );
         said = rig.Try("t");
         Check(
-            said.Contains("menu <name> (OnMenuOpened)") && said.Contains("menu <name> closed (OnMenuClosed)"),
+            said.Contains("menu <name> (OnMenuOpened)")
+                && said.Contains("menu <name> closed (OnMenuClosed)")
+                && said.Contains("profilekoi <name> <koi id>[x<count>] ... (OnProfileKoiShown)"),
             "/try <mod> lists them",
             said
         );
