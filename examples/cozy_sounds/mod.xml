@@ -1,0 +1,8 @@
+<Mod
+  name="Cozy sounds"
+  description="Soft footsteps that change with the ground under you, gentle sounds for the game's menus, a few sounds for server messages (bag full, koi sold, a visitor on your island) and a quiet wind while it snows."
+  version="1.0.0"
+  author="ShorelandsMods examples"
+  made_for_game="0.70c"
+  needs_host="0.4.0"
+/>

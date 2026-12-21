@@ -1,0 +1,24 @@
+<Sounds>
+  <!-- volume 0..1 (1 = as loud as the file), cooldown: seconds before the same sound plays again.
+       A folder (sounds/step_grass/) is one sound: its line covers every file in it. -->
+  <Sound name="step_grass" volume="0.35" />
+  <Sound name="step_snow" volume="0.4" />
+  <Sound name="step_wood" volume="0.4" />
+  <Sound name="step_sand" volume="0.35" />
+  <Sound name="step_stone" volume="0.35" />
+  <Sound name="step_dirt" volume="0.4" />
+  <Sound name="step_ice" volume="0.3" />
+  <Sound name="step" volume="0.35" />
+  <Sound name="menu_open" volume="0.5" />
+  <Sound name="menu_close" volume="0.45" />
+  <Sound name="menu_open_inventory" volume="0.5" />
+  <Sound name="menu_close_inventory" volume="0.45" />
+  <Sound name="menu_open_shop" volume="0.45" />
+  <Sound name="msg_inventory_full" volume="0.6" cooldown="2" />
+  <Sound name="msg_market_sold" volume="0.7" cooldown="0.5" />
+  <Sound name="msg_market_sold_while_away" volume="0.6" cooldown="1" />
+  <Sound name="msg_island_visitor_arrived" volume="0.6" cooldown="2" />
+  <Sound name="snow_start" volume="0.5" cooldown="5" />
+  <Sound name="snow_stop" volume="0.5" cooldown="5" />
+  <Sound name="snow_loop" volume="0.45" />
+</Sounds>
