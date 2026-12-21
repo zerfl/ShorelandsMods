@@ -731,7 +731,7 @@ function OnCommand_heavy() spin(55000) end
         return t;
     }
 
-    // The nine shipped examples, every one with its demo and widgets on, through login, a minute of play with the
+    // The shipped examples, every one with its demo and widgets on, through login, a minute of play with the
     // koi window open, searches, button presses, item and wallet events, tooltips and commands: each far below
     // a tenth of the time and an eighth of the data limit (the game's Mono is about 3 to 5 times slower).
     static void ShippedExamplesLoad()

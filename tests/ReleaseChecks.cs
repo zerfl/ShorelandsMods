@@ -102,12 +102,18 @@ static partial class Program
     static readonly string[] Examples =
     {
         "chat_helper",
+        "cozy_sounds",
         "example",
+        "fishing_journal",
         "icon_pack",
         "koi_checklist",
+        "koi_compare",
         "offering_reminder",
+        "sales_ledger",
+        "server_alerts",
         "session_stats",
         "sound_pack",
+        "step_counter",
         "stream_ticker",
         "ui_skin",
     };

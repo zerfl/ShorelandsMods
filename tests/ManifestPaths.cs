@@ -284,7 +284,7 @@ static partial class Program
                 .Where(File.Exists)
                 .ToArray();
         var examples = Xmls("examples");
-        Check(examples.Length >= 9, "the examples' mod.xml files are found", examples.Length.ToString());
+        Check(examples.Length >= 15, "the examples' mod.xml files are found", examples.Length.ToString());
         foreach (var x in examples)
         {
             var m = ModManifest.Read(x);
