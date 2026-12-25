@@ -1,0 +1,183 @@
+-- ShorelandsMods 0.5.0: what a mod can use. Written by the host at start; do not edit.
+-- A mod that uses something new in this version says so in its mod.xml: needs_host="0.5.0".
+-- A version is MAJOR.MINOR.PATCH: a new MAJOR can break mods (a new MINOR while MAJOR is 0),
+-- otherwise MINOR only adds and PATCH only fixes.
+-- New to modding? Double-click _guide.html in this folder; the example folder is the mod to copy.
+-- name( arguments ) -> results  -- what it does. "[x]" = optional. Lines starting with On are
+-- callbacks: define them as global functions in init.lua and the host calls them.
+-- Reads return copies. A read that gives nil: you are not in the world, or the game changed and
+-- the host cannot read it any more (it says so in chat at start).
+-- A wrong type or a missing argument is an error: the mod stops with a chat line. A value that is
+-- out of range or not known is never an error: it is clamped or left out, the function returns
+-- false (or nil), and the player sees one chat notice naming the mod and the value.
+-- UI units: the screen is 640x360 (1280x720, 1920x1080) or 800x450 (1600x900) of them.
+-- Lua 5.2 with string, table, math, bit32 (also as bit) and unpack; os has only time, date and clock.
+-- dofile( path ) and dofile_once( path ) run another .lua file of the mod ("files/x.lua") and give
+-- back what it returns (dofile_once runs it only the first time). No io, require or load.
+-- A path of a file in the mod folder (dofile, icons, sounds) has at most 200 characters.
+-- Time: a call may take 20 ms (init.lua and OnPlayerReady 250 ms); all of a mod's calls with the host's
+-- work for it at most 1,500 ms in any 5 seconds; Lua data kept between calls at most 32 MB.
+-- A mod over any of these is switched off until its files change.
+-- To run a callback without waiting for its event, type /try <mod> in chat: it lists the ways,
+-- like /try <mod> town or /try <mod> whisper Friend hello. Only that mod hears it.
+
+-- Lifecycle
+OnTick( seconds:number )  -- ten times a second, also at the main menu; seconds since the previous tick (about 0.1)
+OnFrame( seconds:number )  -- every frame, also at the main menu; seconds since the previous frame. Only called if defined; its time counts against the mod's budget, so keep it small
+OnModUnload()  -- before this mod is reloaded, switched off or the game closes (not when it failed); saved data is written after it
+
+-- Player
+PlayerGetName() -> name:string|nil  -- your character's name as chat shows it; nil when you are not in the world
+PlayerGetActivity() -> activity:string|nil  -- "idle", "walking", "farming", "fishing" (every step of it, from the cast to the catch), "talking" or "melting" (you fell through melting ice, until you wash up at home); nil when you are not in the world
+ZoneGet() -> zone:string|nil  -- where you are: "town", "playerland" (the islands), "holyland", "frontierisland", "snowisland" or "unknown"; nil when you are not in the world
+OnPlayerReady()  -- you are in the world: once after each login (when you arrive in your first zone), and when this mod loads or reloads while you are in the world. Reads give nil before it. It has init.lua's time budget (250 ms): the place to build lists from the world's tables (KoiGetAll)
+OnZoneChanged( zone:string )  -- you arrived in a zone, also the first one after login (zone as ZoneGet gives it)
+OnActivityChanged( activity:string )  -- your activity changed (activity as PlayerGetActivity gives it); fishing is one "fishing" from the cast to the catch, on purpose, so no step of it can be timed
+
+-- Ground
+PlayerGetGround() -> ground:string|nil  -- what you stand on: "grass", "snow", "sand", "dirt", "tilled", "wood", "stone", "ice", "other" ("tilled": your tilled soil; "ice": an ice block; "other": a tile the host does not know yet); nil when you are not in the world @0.4.0
+OnGroundChanged( ground:string )  -- what you stand on changed (ground as PlayerGetGround gives it), also the first ground after you arrive in the world; once per change, not for every cell @0.4.0
+OnStep( ground:string )  -- one of your feet touched the ground while you walk (about 3.5 a second, in time with the walk), with the ground it landed on; never for other players @0.4.0
+
+-- Output
+GamePrint( text:string )  -- prints a line in your own chat only; nothing is sent. Shown as typed (no colour tags) after your mod's id in brackets, in the mods' violet, so players can tell it from the game's lines; at most 300 characters; at most 10 lines a second per mod (more are dropped)
+GamePrintLink( text:string, label:string, fn:function, [label2:string, fn2:function, label3:string, fn3:function] ) -> ok:boolean  -- prints a line like GamePrint with up to 3 clickable labels after the text, each on a violet box; a click on one calls its fn (with no arguments, as a window button does: it may open a window). Nothing is sent. A label has at most 40 characters. The links of a mod work until it reloads or stops, and only its newest 64 (a click on an older one says so in chat). Counts as a GamePrint line. false when a label was cut, empty or one too many (left out), or the line was dropped (more than 10 lines a second)
+print( ... )  -- writes its arguments, separated by tabs, as one line of the BepInEx log (BepInEx/LogOutput.log) after the mod id; line breaks become spaces, a line is cut at 1000 characters; at most 100 lines and 20000 characters a second per mod (the rest of that second is dropped, with one line saying so)
+
+-- Notices
+NoticeShow( text:string, [seconds:number] ) -> ok:boolean  -- shows a short text at the top centre for seconds (default 3, 0.5 to 30) in the game's look, under your mod's id in brackets in the mods' violet; up to 4 wrapped lines, at most 3 at once (the rest wait their turn), at most 5 a second per mod (more are dropped)
+
+-- Settings
+ModSettingGet( id:string ) -> value  -- a setting of this mod from settings.lua ("speed" or Noita's "modid.speed"): true/false, a number (within value_min..value_max), a text (at most text_max_length characters, default 200), a key name, or for a choice the id of the chosen value; nil for an id settings.lua does not have
+ModSettingSet( id:string, value ) -> ok:boolean  -- changes a setting of this mod at once; the settings file is written within a second, at most every 5 s, and when the mod stops (OnSettingChanged is not called for it); a number outside its range is clamped and a too long text cut (false); a choice that does not exist is not set (false); a key setting is never set (false): only the player changes keys
+OnSettingChanged( id:string, value )  -- a setting of this mod was changed outside the mod: on the Mods page, or in its settings file while the game runs (within a second); value as ModSettingGet gives it. Not for the mod's own ModSettingSet
+
+-- Keys
+OnKey( id:string )  -- the key of one of the mod's type = "key" settings went down; id is the setting's id (the player may rebind it on the Mods page). Not while a text field or the chat has the focus or a key is being rebound; a mod never hears any other key. The Mods page and chat say when the key is also another mod's, inspect mode's or one of the game's
+
+-- Saved data
+DataSave( key:string, value ) -> ok:boolean  -- keeps value under key for good: across reloads, game restarts and mod updates (mods_data/<mod>/data.json, written within 2 s of a change, at most every 10 s, and when the mod stops or the game closes). Numbers, texts, true/false and tables of those (a list, or a map with text keys); nil removes the key. false (not stored) for a key over 100 characters, inf or nan, or when the mod's data would be over 256 KB or 1,000 keys
+DataLoad( key:string, [default] ) -> value  -- a copy of what DataSave stored under key, or default (nil if not given) when nothing is stored
+
+-- Session data
+SessionSet( key:string, value ) -> ok:boolean  -- keeps value under key until the game closes: it outlives a reload of the mod, switching it off and on, and logging out and in, so "this session" figures need no other check. Values and limits as DataSave (shares no keys with it); false (not stored) as DataSave
+SessionGet( key:string, [default] ) -> value  -- a copy of what SessionSet stored under key during this run of the game, or default (nil if not given)
+
+-- Time
+TimeGetSeconds() -> seconds:number  -- real seconds since this mod was loaded (starts again at 0 when it reloads); os.clock() counts from the game's start
+TimerAfter( seconds:number, fn:function ) -> id:number|nil  -- calls fn() once after seconds (0 to 86400, real time); the id is for TimerCancel; nil when the mod already has 64 timers
+TimerEvery( seconds:number, fn:function ) -> id:number|nil  -- calls fn() every seconds (0.05 to 86400, real time) until TimerCancel( id ) or the mod stops; nil when the mod already has 64 timers
+TimerCancel( id:number )  -- stops a timer; an id that already ran, was cancelled or never existed is ignored
+
+-- Text
+TextNumber( number:number, [decimals:number] ) -> text:string  -- the number with commas between thousands: 1234567 -> "1,234,567"; decimals 0 to 6 (default 0) digits after the point, rounded half away from zero
+TextDuration( seconds:number, [style:string] ) -> text:string  -- a duration in whole seconds: style "clock" (default) 252 -> "4:12", 4000 -> "1:06:40"; "long" 45 -> "45 s", 252 -> "4 min", 4000 -> "1 h 06 min". Another style gives "clock"
+
+-- Colours
+ColorFromHex( hex:string ) -> color:table|nil  -- "#rrggbb" or "#rrggbbaa" as { r, g, b, a } from 0 to 1; nil for a text that is not such a colour. Colour arguments of other functions take the hex text too
+
+-- Wallet
+WalletGetCurrency() -> currency:number|nil  -- your currency (the number on the wallet); nil when you are not in the world
+WalletGetCitb() -> citb:number|nil  -- your CITB; nil when you are not in the world
+WalletGetKoiCounts() -> counts:table|nil  -- the koi in your statue (not those in your bags: InventoryGetItems( "koi" )): { [koi id] = how many }; nil when you are not in the world
+OnWalletChanged( currency:number, citb:number, currency_change:number, citb_change:number )  -- your wallet changed: the new currency and CITB, and by how much each changed since the last call (a purchase gives a negative currency_change). Also when only the koi in your statue changed (both changes 0). The wallet at login is the starting point: its first call never reports the balance as a gain
+
+-- Inventory
+InventoryGetItems( which:string ) -> items:table|nil  -- your items as a list of { id, name, count, meta, category } (as OnItemGained; empty slots left out); which = "hotbar", "farming", "koi" (the koi bag, not the statue: WalletGetKoiCounts), "pets" or "all"; nil when you are not in the world and for another which
+OnItemGained( item:table )  -- you have more of an item than before: { id, name, count (how many more), meta, category }; a koi (id 9999) is named after the koi its meta selects. Every gain: a catch, a harvest, a purchase, a trade, offering rewards; moving items between your bags or into or out of the statue is none. Called once your items have not changed for 0.4 s, one call per item; not for what you have when you arrive in the world
+OnInventoryChanged()  -- something in your bags changed: gained, lost, used or moved (at most once a frame; read InventoryGetItems)
+
+-- Game menus
+InventoryIsOpen() -> open:boolean|nil  -- true while your inventory (the bag window) is open; nil when you are not in the world @0.4.0
+MenuIsOpen( name:string ) -> open:boolean|nil  -- whether a game menu of that name is open (names as OnMenuOpened gets them); nil when you are not in the world, and for a name that is no menu's @0.4.0
+MenuGetOpen() -> names:table|nil  -- the game menus open now as a list of names, oldest first (a name twice for two windows of a kind, like two dialogs); {} when none is; nil when you are not in the world @0.4.0
+ProfileKoiGet() -> player:string|nil, koi:table|nil  -- while a profile's CosmiKoi window is open: the name the profile shows and the CosmiKoi that player owns, { [koi id] = how many } as WalletGetKoiCounts gives; nil, nil when no such window is open (it closed, or another profile opened) @0.4.0
+OnMenuOpened( name:string )  -- a game menu opened: inventory, profile, profile_koi, koi_statue, pet_statue, offering, offering_results, shop, travel, island, inspect, koi_market, trade, dialog, settings, other ("other": a game window the host does not know yet). Never for a mod's window. Runs in the frame after the game opened it @0.4.0
+OnMenuClosed( name:string )  -- a game menu closed, also when it went away with the world (logout): each OnMenuOpened gets one OnMenuClosed with the same name @0.4.0
+OnProfileKoiShown( player:string, koi:table )  -- you opened the CosmiKoi window on a profile (also your own) and the game showed the list: the name the profile shows and { [koi id] = how many }, as ProfileKoiGet gives. Not for an answer that came after the profile closed (the game shows none) @0.4.0
+
+-- Data tables
+ItemGetInfo( id:number ) -> info:table|nil  -- the item's { id, name, description, category ("farming", "stone", "eggs", "pets", "tool" or "none"), max_stack, tradeable, usable } from the game's tables; nil for an unknown id and until the world's tables are loaded (at the first login)
+KoiGetInfo( id:number ) -> info:table|nil  -- a koi's { id, name, type } (type: the colour it swims in, as the game numbers it: 1 blue, 2 dark blue, 3 aqua, 4 green, 5 yellow, 6 red, 7 pink, 8 purple; 0 for #0 "None", the table's empty entry); nil for an unknown id and until the world's tables are loaded (at the first login)
+KoiGetAll() -> list:table|nil  -- every koi as a list of { id, name, type } (as KoiGetInfo), by id, starting with #0 "None" (about 1,800; about 2 ms, so call it once, in OnPlayerReady, and keep the result); nil until the world's tables are loaded (at the first login)
+CropGetInfo( id:number ) -> info:table|nil  -- a crop's { id, produce (the item id it gives), produce_amount, growth_time (seconds), stages }; nil for an unknown crop id and until the world's tables are loaded (at the first login)
+
+-- World
+WeatherGet() -> weather:string|nil  -- "clear", "rain" or "snow": the weather as it looks where you are; nil when you are not in the world @0.4.0
+WeatherIsRaining() -> raining:boolean|nil  -- whether it rains where you are, also while the rain looks like snow (the server has one weather; WeatherGet tells them apart); nil when you are not in the world
+LightGetLevel() -> level:number|nil  -- the day/night light from 0 to 1 (1 = full day; the night is about 0.4); nil when you are not in the world
+DayStateGet() -> state:string|nil  -- "day", "to_night" (dusk), "night" or "to_day" (dawn), from the light level (night below 0.7) and its direction while it changes; nil when you are not in the world
+FirefliesAreOut() -> out:boolean|nil  -- whether the coloured fireflies are out (the server switches them for everyone, by day too); nil when you are not in the world @0.5.0
+OnLightChanged( level:number )  -- the server sent a new light level (see LightGetLevel): in steps during dusk and dawn, and once at login
+OnRainChanged( raining:boolean )  -- rain started (true) or stopped (false) where you are, also when it looks like snow; not when it only changes between rain and snow, not at login (read WeatherIsRaining)
+OnWeatherChanged( weather:string )  -- the weather changed (weather as WeatherGet gives it), also between rain and snow while it keeps falling; not at login (read WeatherGet) @0.4.0
+OnFirefliesChanged( out:boolean )  -- the coloured fireflies came out (true) or went away (false); not at login (read FirefliesAreOut) @0.5.0
+
+-- Offerings
+OfferingGetSecondsLeft() -> seconds:number|nil  -- seconds until the running offering round ends: the timer the game shows at the top left, the same for everyone. Rounds run back to back (usually 600 s); nil when you are not in the world and for a moment between two rounds
+OfferingHasOwn() -> has_own:boolean|nil  -- true while an offering of yours is in the running round (the game shows its timer in blue), false otherwise; nil when you are not in the world
+OnOfferingHasOwnChanged( has_own:boolean )  -- true: your offering joined the running round; false: you have none in it any more (the round ended and its results came, which also means a new round started). The server repeats the state at login; this is called only when it differs from what OfferingHasOwn gave
+OnOfferingRoundStarted( seconds:number )  -- a new offering round started (the countdown jumped up); seconds: its time left. Not for the round that runs when you arrive in the world (read OfferingGetSecondsLeft)
+
+-- Chat
+OnChatMessage( msg:table )  -- a player's chat line arrived: { type = "public"|"global"|"private", sender, text }, after the game's ignore list. Your own lines arrive too (sender is then your name, as PlayerGetName gives it). Server and info lines arrive as OnServerMessage; NPC lines (a merchant's "Thanks for the purchase!") never arrive. ChatHighlight and ChatSetTimestamps decorate them all
+
+-- Server messages
+OnServerMessage( msg:table )  -- a server or info line was shown in your chat ("Your inventory is full.", "Bob bought your Golden Koi for 500.", announcements): { key, style, text, args }. key as the game names the message ("MARKET_SOLD"; _names.txt lists every key with its args under [messages]); style "info", "success", "warning" or "error"; text the line without its colours and links (an item as [name]); args by the message's names: texts and player names as text, numbers, money and durations (seconds) as numbers, an item as { id, meta, name, category }, a koi or crop as { id, name }. Called in the next frame, once per line shown: not for a repeat the game does not show, not for player chat (OnChatMessage) or what NPCs say @0.4.0
+
+-- Chat display
+ChatSetTimestamps( format:string|true|nil ) -> ok:boolean  -- puts the local time a line arrived before every chat line (also lines already shown; not lines from before the host started), in os.date's notation: "%H:%M", "%H:%M:%S", "%I:%M %p"; codes %H %M %S %I %p %d %m %y %Y %%, between them letters, digits, spaces and :.-/,()[]|, at most 24 characters; true = "%H:%M", nil or false = off. The last mod in load order with a format wins. false (the format before stays) for an empty, too long or unknown format or another character
+ChatHighlight( word:string, color ) -> ok:boolean  -- colours word wherever it appears in chat as a whole word, any case, in every line shown (player, server, info and NPC lines, not the host's notes or mods' lines; the mod is never told which lines match). The same word again changes its colour; of two mods, the later in load order wins. false (not highlighted) for an empty word, one over 40 characters, a colour that is not one, or a word beyond the 32 a mod may have
+ChatHighlightClear()  -- removes all of this mod's highlights (its timestamps stay)
+
+-- Commands
+CommandRegister( name:string, description:string ) -> ok:boolean  -- adds the chat command /name for this player only (nothing is sent); typing it calls OnCommand_name( args ). name: a lower case letter, then lower case letters, digits, _ (at most 24). false, with a chat notice, for another name or one the game, the server, the host (mods, reloadmods, inspect, export, preview, try) or an earlier mod has, or past 16 commands of the mod; false when the game changed
+OnCommand_<name>( args:string )  -- the player typed /<name> for a command this mod registered; args is the rest of the line after one space ("" if none)
+
+-- HUD
+HudText( id:string, text:string, [opts:table] ) -> ok:boolean  -- shows a text on the HUD, or updates the widget with this id (an id keeps its kind); "\n" starts a line, lines wrap at 240 UI units, at most 12 lines. opts: anchor ("top_left" "top" "top_right" "left" "center" "right" "bottom_left" "bottom" "bottom_right"; default top_left), x, y (UI units from the anchor's edges, -2000 to 2000; left out, the host stacks the widget clear of the game's HUD and other widgets), color (or colour), size (1-3), plate (true: on the game's plate), draggable (the player may drag it; right click puts it back). Options given once stay until given again. false when an option was clamped or left out (unknown option or anchor, a colour that is not one), or nothing was shown (the id is another kind, or the mod already has 64 widgets)
+HudIcon( id:string, icon:number|string, [opts:table] ) -> ok:boolean  -- shows an icon on the HUD: an item id (opts.meta picks the koi for item 9999) or a PNG file of the mod ("files/x.png", at most 256x256 pixels; 256 different files per mod, list icons included); opts and false as HudText, also false for an id below 1 or a file that is missing, outside the mod or too big
+HudBar( id:string, fraction:number, [opts:table] ) -> ok:boolean  -- shows a bar filled to fraction (0 to 1; outside is drawn as 0 or 1); opts as HudText without size, plus width (8-200, default 60) and height (2-16, default 4) in UI units; false as HudText
+HudRemove( id:string )  -- removes a HUD widget of this mod; an unknown id is ignored
+HudShow( id:string, visible:boolean )  -- hides or shows a HUD widget of this mod without removing it; an unknown id is ignored
+
+-- Windows
+WindowCreate( id:string, title:string, width:number, height:number ) -> ok:boolean  -- makes a window in the game's look, closed until WindowOpen; the same id again changes title and size. Size in UI units (the screen is 640x360 or 800x450): drawn at least 120 x 60 and at most the screen less a strip at the top (26 units) that holds the game's menu button; a window is never placed there. The player can drag it (the place is kept) and close it with X or Escape. false when width or height was outside 1 to 4000 (clamped), or no window was made (the mod already has 8)
+WindowOpen( id:string ) -> ok:boolean  -- opens the window (plays ui_open); windows are drawn only in the world: at the main menu an open window is not shown, and shows again after the login. false for an id WindowCreate did not make, and for a the player closed a window of the mod less than 2 s ago (it stays closed; from OnKey, OnCommand_ or a button it opens at once)
+WindowClose( id:string ) -> ok:boolean  -- closes the window (plays ui_close; OnWindowClosed follows); false for an id WindowCreate did not make
+WindowToggle( id:string ) -> ok:boolean  -- opens the window if it is closed (false and closed, as WindowOpen, right after the player closed a window of the mod), else closes it; false for an id WindowCreate did not make
+WindowIsOpen( id:string ) -> open:boolean|nil  -- whether the window is open (the player may have closed it); nil for an id WindowCreate did not make
+WindowSetText( id:string, text:string ) -> ok:boolean  -- the window's text, above its list; "\n" starts a line, long lines wrap, at most 4000 characters; false for an id WindowCreate did not make
+WindowSetList( id:string, rows:table ) -> ok:boolean  -- the window's scrolling list, replacing the last one: rows of { text, icon = item id or "files/x.png", meta, koi = koi id, color (or colour) } or plain texts, one line each (at most 200 characters). false when something was left out: rows beyond 10000, an unknown row field, an icon file that is missing, over 256x256 pixels or beyond 64 different files in one list, a colour that is not one; or for an id WindowCreate did not make
+WindowAddSearch( id:string, [fn:function], [hint:string] ) -> ok:boolean  -- adds a search field above the list (again: replaces fn and hint); fn( text ) is called whenever the text changes; without fn the host filters the list itself (rows that have every word of the search as part of its text, any case; about 0.4 ms for 2,000 rows; the text typed stays and filters the next WindowSetList too; WindowGetSearch and OnWindowSearchChanged tell the mod the text and how many rows match). false for an id WindowCreate did not make
+WindowGetSearch( id:string ) -> text:string|nil, shown:number|nil  -- the search field's text and how many rows the list shows now: the rows that match the host's search, counted again by every WindowSetList (all rows when the search has fn). nil, nil for an id WindowCreate did not make or a window without WindowAddSearch
+WindowSetSearch( id:string, text:string ) -> ok:boolean  -- puts text into the search field ("" empties it), as if the player had typed it: the host's search filters the list at once. Neither OnWindowSearchChanged nor the search's fn is called for it. false when the text was cut to 60 characters, or for an id WindowCreate did not make or a window without WindowAddSearch
+WindowAddButton( id:string, button:string, label:string, fn:function ) -> ok:boolean  -- adds a button that calls fn() when clicked, in a row under the search field (above the text and the list; the row wraps); button is its name for WindowSetButton; the same button again replaces its label and function. false for an id WindowCreate did not make or a button beyond the 8 a window may have
+WindowSetButton( id:string, button:string, opts:table ) -> ok:boolean  -- changes a button: opts.label (its text; the row wraps again) and opts.selected (true: drawn pressed with a gold label, for the current choice of a row like All / Owned / Missing; false: normal). false for an id WindowCreate did not make, a button WindowAddButton did not add, or an unknown option
+OnWindowClosed( id:string, by_player:boolean )  -- a window of the mod was closed: by_player true for its X or Escape, false for the mod's own WindowClose or WindowToggle. Called after the call that closed it has finished (the same or the next frame); not if the window is open again by then, and not when the mod unloads (OnModUnload)
+OnWindowSearchChanged( id:string, text:string, shown:number )  -- the player changed the text of a host search (WindowAddSearch without fn): shown is how many rows match now. Called on every keystroke, so only define it when the mod shows the text or the count; not for a search with fn (fn is called instead)
+
+-- Item tooltips
+OnItemTooltip( item:table ) -> string|nil  -- the player hovers an item of their own (bags, the offering and statue pickers, their side of a trade, the koi or pet in their statue) and its tooltip shows: { id, name, meta, category } (as OnItemGained); return one line to add below it (at most 120 characters, a number shows as text) or nil. The line is shown after the mod's [id]; lines of several mods follow in load order. Not called for another player's items, a trade partner's offer, offering results, chat links or shop goods, nor when the game only prepares a tooltip; another result type is skipped with one notice
+
+-- Sound
+SoundPlay( file:string, [volume:number] ) -> ok:boolean  -- plays a sound file of this mod once: .ogg (Vorbis) or .wav inside the mod folder ("files/x.ogg"), at most 30 s; volume 0 to 1 (default 1), times the game's master volume. The first play of a file may start a few frames late (one still loading after 1 s is dropped); 6 voices per mod, a new one stops the oldest. false (nothing played) for a file that is missing, outside the mod, too long or not playable; false when volume was clamped
+SoundLoop( id:string, file:string, [volume:number] ) -> ok:boolean  -- plays a sound file of this mod over and over until SoundStop( id ) or the mod stops; the same id again replaces it. Files as SoundPlay, at most 600 s. false (nothing played) as SoundPlay, for an id over 40 characters, or a loop beyond the 4 a mod may play
+SoundStop( id:string )  -- stops the loop started with that id (a short fade); an unknown id is ignored
+
+-- Export
+ExportText( filename:string, text:string ) -> ok:boolean  -- writes text to <game>/mods_data/<mod>/export/<filename>.txt for other programs such as OBS, replacing the file in one step (a reader never sees it missing or half written). filename: 1 to 64 letters, digits, space, _ - . (".txt" is added). One write per file every 0.25 s, and at most 8 writes and 128 KB a second for all of the mod's files: a newer text waits and is written when due (all waiting texts are written when the mod stops). false (nothing written) for another filename, a text over 64 KB, or a file beyond the 32 a mod may have
+
+-- Crops
+CropGetPlanted() -> crops:table|nil  -- the crops on your own island as a list of { crop (the id CropGetInfo takes), item (the item id it gives), name, stage (1 = just planted), stages, ready (stage == stages: you can harvest it), watered (it only grows while it is) }, in no useful order and without their place; nil while you are not on your island (the game does not know its crops then) @0.5.0
+CropCountReady() -> ready:number|nil, planted:number|nil  -- how many crops on your own island you can harvest, and how many stand there in all; nil while you are not on your island @0.5.0
+OnCropsChanged()  -- something on your own island's field changed: planted, watered, grown or harvested (at most once a frame; read CropGetPlanted), also when you come to your island and when you leave it (CropGetPlanted gives nil then) @0.5.0
+OnCropsRipened( crops:table )  -- crops on your own island became ready to harvest while you are there: a list as CropGetPlanted gives; what ripens together is one call. Not for crops that were ready when you came (read CropCountReady in OnCropsChanged) @0.5.0
+
+-- Pet
+PetGetFollowing() -> pet:table|nil  -- the pet that follows you: { id (its item id), name }; nil when none does and when you are not in the world @0.5.0
+OnPetChanged( pet:table|nil )  -- another pet follows you now (pet as PetGetFollowing gives it), or none does any more (nil); not at login @0.5.0
+
+-- Aura
+AuraGet() -> aura:table|nil  -- your aura, from the koi you carry: { [effect] = strength } with all 20 effects, each from 0 (not there) to 255. The effects: heat_haze, bubble_rain, rising_rocks, wind_spiral, cold, static_field, wisp, arrow_strike, glow_dust, acid_blisters, footprints, eye_color, light_beams, afterimage, void_holes, power_aura, floating_crystal, reverb_pulse, pendulum_orb, infinity_loop; nil when you are not in the world @0.5.0
+OnAuraChanged( aura:table, before:table )  -- a strength in your aura changed, as when you take or put away a koi: the aura now and the one before, both as AuraGet gives them. Called once it has held for 0.5 s; not at login @0.5.0

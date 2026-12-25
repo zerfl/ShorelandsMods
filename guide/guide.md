@@ -8,11 +8,14 @@ Start with [Your first mod in ten minutes](#first). Come back to the other secti
 
 Three files in the game's `mods` folder go with this guide:
 
-- `_api.txt`: every function and callback a Lua mod can use, one line each. See [Reading _api.txt and _names.txt](#reference).
+- `_api.txt`: every function and callback a Lua mod can use, one line each. The same list, with a search, is at the
+  end of this page: [Every function and callback](#api).
 - `_names.txt`: every name a picture, sound or cue file can have.
 - `example/`: the starter mod. Copy it to start your own.
 
-[TOC]
+[NEWS]
+
+[GROUP Start here]
 
 ## What mods can and cannot do {#fair}
 
@@ -359,6 +362,8 @@ Renamed ideas:
 | `compatibility.xml` | `needs_host="0.2.0"` in `mod.xml` (see [Versions](#versions)) |
 | `-debug_lua` | Not needed: errors come as one plain sentence in chat, with file and line |
 
+[GROUP Pictures and sounds]
+
 ## Pictures {#art}
 
 Pictures go in `art/` and replace the game's by file name. No code is needed.
@@ -478,7 +483,7 @@ hear a click. A loop must end the way it starts. **Play** on the Mods page plays
 counts the seconds while it plays (`Playing: 1.2 of 3.0 s`). In chat, `/preview <mod> <name>` plays it too and `/preview stop` stops it. At the
 game's master volume 0 both tell you that nothing can be heard. `mods/sound_pack` is a complete sound mod to look at.
 
-### Several sounds for one event {#variants}
+### Several sounds for one event {#variants since=0.4.0}
 
 A footstep or a chime that sounds the same every time soon sounds mechanical. Instead of one file, make a folder
 named after the event and put several files in it. Each time the event happens, one of them plays, picked at random,
@@ -500,7 +505,7 @@ folder inside the folder is not read. The Mods page and `/mods <mod>` show the f
 files (`sounds/chat/: applied (3 files, one at random each time)`). **Play** and `/preview <mod> chat` play one of
 them and say which; `/preview <mod> sounds/chat/b.ogg` plays that one.
 
-## Footsteps and the ground {#ground}
+## Footsteps and the ground {#ground since=0.4.0}
 
 The game has no footsteps; the host makes them for your own character. Each time a foot touches the ground while
 you walk (about 3.5 times a second, in time with the walk), `sounds/step_<ground>` plays for the ground under you,
@@ -590,6 +595,8 @@ others for their own time) and plays its sound; the line under the button counts
 1.0 s, with its 0.2 s sound`. The sound file has no Play of its own: the slot's Play plays both, as the fishing
 moment does. In chat, `/preview <mod> fishing_bite` shows the cue over your character the same way, with its sound.
 
+[GROUP Lua mods]
+
 ## Lua: what matters here {#lua}
 
 A Lua mod has an `init.lua`. Lua is a small language; you need only a little of it. This section covers the parts
@@ -646,73 +653,6 @@ function OnZoneChanged(zone)
   last = zone
 end
 ```
-
-**What you are doing.** `PlayerGetActivity()` and `OnActivityChanged( activity )` give `"idle"`, `"walking"`,
-`"farming"`, `"fishing"`, `"talking"` or `"melting"` (you fell through melting ice and wash up at home in a
-moment). Fishing is one `"fishing"` from the cast to the catch, on purpose: no mod can tell when a fish bites.
-
-**The weather.** `WeatherGet()` and `OnWeatherChanged( weather )` give `"clear"`, `"rain"` or `"snow"`. The server
-has one weather, rain, which it may show as snow, so `WeatherIsRaining()` and `OnRainChanged( raining )` say `true`
-while it snows too. Use them when it matters that something falls (fields are watered either way), and `WeatherGet`
-when it matters how it looks. As in the game, `/try <mod> rain` and `/try <mod> snow` call `OnRainChanged(true)` and
-`OnWeatherChanged` with `"rain"` or `"snow"`; `rain stop` and `snow stop` call `OnRainChanged(false)` and
-`OnWeatherChanged("clear")`.
-
-**The fireflies.** `FirefliesAreOut()` and `OnFirefliesChanged( out )` say whether the coloured fireflies are out. The
-server switches them for everyone, and they may stay out for weeks, so keep a `fireflies_loop` quiet.
-
-**Your crops.** `CropGetPlanted()` lists what stands on your own island: each crop's `name`, its `stage` out of
-`stages`, whether it is `ready` to harvest and whether it is `watered` (it only grows while it is).
-`CropCountReady()` gives just the two numbers. The game knows your crops only while you are on your island; away from
-it both give `nil`. `OnCropsChanged()` is called for every change and when you come or leave, `OnCropsRipened( crops )`
-when crops become ready while you are there:
-
-```lua sample=crops file=init.lua
-local function show()
-  local ready, planted = CropCountReady()
-  if planted == nil then
-    HudShow("crops", false)  -- not on your island
-    return
-  end
-  HudText("crops", ready .. " of " .. planted .. " crops ready")
-  HudShow("crops", true)
-end
-show()
-
-function OnCropsChanged()
-  show()
-end
-
-function OnCropsRipened(crops)
-  NoticeShow(#crops .. " ready, the first is " .. crops[1].name)
-end
-```
-
-Where a crop stands is not told, on purpose: with that an outside tool could harvest by itself. For the same reason
-nothing tells you about the crops on another player's island.
-
-**Your pet.** `PetGetFollowing()` gives the pet that follows you as `{ id, name }`, or `nil`; `OnPetChanged( pet )` is
-called when another one follows you or none does any more (`pet` is `nil` then).
-
-**Your aura.** The koi you carry give you an aura of 20 effects. `AuraGet()` gives each one's strength from 0 to 255,
-by name (`AuraGet().cold`), and `OnAuraChanged( aura, before )` is called when you take or put away a koi:
-
-```lua sample=aura file=init.lua
-function OnAuraChanged(aura, before)
-  for effect, strength in pairs(aura) do
-    if strength ~= before[effect] then
-      GamePrint(effect .. ": " .. before[effect] .. " to " .. strength)
-    end
-  end
-end
-```
-
-The effects are `heat_haze`, `bubble_rain`, `rising_rocks`, `wind_spiral`, `cold`, `static_field`, `wisp`,
-`arrow_strike`, `glow_dust`, `acid_blisters`, `footprints`, `eye_color`, `light_beams`, `afterimage`, `void_holes`,
-`power_aura`, `floating_crystal`, `reverb_pulse`, `pendulum_orb` and `infinity_loop`. Only your own aura can be read.
-
-To try these: `/try <mod> fireflies` (or `fireflies stop`), `/try <mod> crops`, `/try <mod> ripe 6 3` (three carrots; 6
-is the crop's id), `/try <mod> pet 50000` (or `pet none`) and `/try <mod> aura cold 120`.
 
 ### Trying a callback now {#try}
 
@@ -873,6 +813,94 @@ end
 
 To see it count without farming, type `/try <mod> item 6 2` (two carrots); then save the file and watch the
 numbers stay.
+
+## You and the world {#world}
+
+What a mod can read about your character, your island and the world around you, and the callbacks that say when it
+changes. All of it is `nil` until you are in the world.
+
+### What you are doing {#activity}
+
+`PlayerGetActivity()` and `OnActivityChanged( activity )` give `"idle"`, `"walking"`,
+`"farming"`, `"fishing"`, `"talking"` or `"melting"` (you fell through melting ice and wash up at home in a
+moment). Fishing is one `"fishing"` from the cast to the catch, on purpose: no mod can tell when a fish bites.
+
+### The weather {#weather}
+
+`WeatherGet()` and `OnWeatherChanged( weather )` give `"clear"`, `"rain"` or `"snow"`. The server
+has one weather, rain, which it may show as snow, so `WeatherIsRaining()` and `OnRainChanged( raining )` say `true`
+while it snows too. Use them when it matters that something falls (fields are watered either way), and `WeatherGet`
+when it matters how it looks. As in the game, `/try <mod> rain` and `/try <mod> snow` call `OnRainChanged(true)` and
+`OnWeatherChanged` with `"rain"` or `"snow"`; `rain stop` and `snow stop` call `OnRainChanged(false)` and
+`OnWeatherChanged("clear")`.
+
+### Fireflies {#fireflies since=0.5.0}
+
+`FirefliesAreOut()` and `OnFirefliesChanged( out )` say whether the coloured fireflies are out. The
+server switches them for everyone, and they may stay out for weeks, so keep a `fireflies_loop` quiet. Try it with
+`/try <mod> fireflies` and `/try <mod> fireflies stop`.
+
+### Your crops {#crops since=0.5.0}
+
+`CropGetPlanted()` lists what stands on your own island: each crop's `name`, its `stage` out of
+`stages`, whether it is `ready` to harvest and whether it is `watered` (it only grows while it is).
+`CropCountReady()` gives just the two numbers. The game knows your crops only while you are on your island; away from
+it both give `nil`. `OnCropsChanged()` is called for every change and when you come or leave, `OnCropsRipened( crops )`
+when crops become ready while you are there:
+
+```lua sample=crops file=init.lua
+local function show()
+  local ready, planted = CropCountReady()
+  if planted == nil then
+    HudShow("crops", false)  -- not on your island
+    return
+  end
+  HudText("crops", ready .. " of " .. planted .. " crops ready")
+  HudShow("crops", true)
+end
+show()
+
+function OnCropsChanged()
+  show()
+end
+
+function OnCropsRipened(crops)
+  NoticeShow(#crops .. " ready, the first is " .. crops[1].name)
+end
+```
+
+Where a crop stands is not told, on purpose: with that an outside tool could harvest by itself. For the same reason
+nothing tells you about the crops on another player's island.
+
+`/try <mod> ripe 6 3` calls `OnCropsRipened` with three carrots (6 is the crop's id), `/try <mod> crops` calls
+`OnCropsChanged`. `mods/garden` is a complete mod to look at.
+
+### Your pet {#pet since=0.5.0}
+
+`PetGetFollowing()` gives the pet that follows you as `{ id, name }`, or `nil`; `OnPetChanged( pet )` is
+called when another one follows you or none does any more (`pet` is `nil` then). Try it with `/try <mod> pet 50000` and `/try <mod> pet none`.
+
+### Your aura {#aura since=0.5.0}
+
+The koi you carry give you an aura of 20 effects. `AuraGet()` gives each one's strength from 0 to 255,
+by name (`AuraGet().cold`), and `OnAuraChanged( aura, before )` is called when you take or put away a koi:
+
+```lua sample=aura file=init.lua
+function OnAuraChanged(aura, before)
+  for effect, strength in pairs(aura) do
+    if strength ~= before[effect] then
+      GamePrint(effect .. ": " .. before[effect] .. " to " .. strength)
+    end
+  end
+end
+```
+
+The effects are `heat_haze`, `bubble_rain`, `rising_rocks`, `wind_spiral`, `cold`, `static_field`, `wisp`,
+`arrow_strike`, `glow_dust`, `acid_blisters`, `footprints`, `eye_color`, `light_beams`, `afterimage`, `void_holes`,
+`power_aura`, `floating_crystal`, `reverb_pulse`, `pendulum_orb` and `infinity_loop`. Only your own aura can be read.
+
+`/try <mod> aura cold 120` calls it with your aura as it is, but with cold at 120. `mods/koi_aura` is a complete mod to
+look at.
 
 ## HUD texts, icons and bars {#hud}
 
@@ -1047,7 +1075,9 @@ The player can give either one another key there.
 
 ## Chat and commands {#chat}
 
-**Decorate chat.** These change how chat looks on your screen only. They apply to every line, also the server's:
+### Decorate chat {#chat-look}
+
+These change how chat looks on your screen only. They apply to every line, also the server's:
 
 ```lua sample=chatdecor file=init.lua
 ChatSetTimestamps("%H:%M")          -- "14:05" before every line; nil switches it off
@@ -1059,7 +1089,9 @@ Timestamp codes: `%H` hour, `%M` minute, `%S` second, `%I` hour of 12, `%p` AM/P
 `%y`/`%Y` year, `%%` a percent sign. Between them a format may use letters, digits, spaces and `: . - / , ( ) [ ] |`.
 Up to 32 words per mod, each up to 40 characters. `ChatHighlightClear()` removes yours.
 
-**Read chat.** `OnChatMessage( msg )` gets every player's line, yours too: `msg.type` is `"public"`, `"global"` or
+### Read chat {#chat-read}
+
+`OnChatMessage( msg )` gets every player's line, yours too: `msg.type` is `"public"`, `"global"` or
 `"private"`, plus `msg.sender` and `msg.text`. Server and info lines come to `OnServerMessage` (below); what NPCs
 and shops say does not arrive.
 
@@ -1076,7 +1108,9 @@ end
 
 `/try <mod> whisper Friend hello` gives it a whisper from Friend without anyone sending one.
 
-**Read server and info lines.** `OnServerMessage( msg )` gets every line the game shows in chat from the server or
+### Read server and info lines {#server-lines since=0.4.0}
+
+`OnServerMessage( msg )` gets every line the game shows in chat from the server or
 about your own actions: "Your inventory is full.", "Bob bought your Golden Koi for 500.", announcements, "The fish
 got away.". You do not have to pick the line apart: `msg.key` names it (`"MARKET_SOLD"`), `msg.args` holds its
 values by name, `msg.style` is `"info"`, `"success"`, `"warning"` or `"error"`, and `msg.text` is the line as
@@ -1102,7 +1136,9 @@ value is text, a `number`, `money` or `seconds` value a number, an `item` `{ id,
 arrive twice. `/try <mod> msg MARKET_SOLD buyer=Bob koi=69 price=500` calls it without selling anything; values you
 leave out get sample ones.
 
-**Write in chat.** `GamePrint( text )` shows a line in your own chat. Nothing is sent to anyone. The line starts
+### Write in chat {#chat-write}
+
+`GamePrint( text )` shows a line in your own chat. Nothing is sent to anyone. The line starts
 with your mod's id and is violet, so a player can always tell a mod's line from the game's:
 
 ```
@@ -1111,7 +1147,9 @@ with your mod's id and is violet, so a player can always tell a mod's line from 
 
 You cannot remove or change that start or the colour; colour tags in the text show as typed.
 
-**Clickable text.** `GamePrintLink( text, label, fn )` prints a line like `GamePrint`, with `label` after the text
+### Clickable text {#chat-links}
+
+`GamePrintLink( text, label, fn )` prints a line like `GamePrint`, with `label` after the text
 on a violet box. A click on the label calls `fn`, your own function:
 
 ```lua sample=chatlink file=init.lua
@@ -1132,7 +1170,9 @@ click counts as the player's own, like a window button, so `fn` may open a windo
 nothing is sent, and the link never opens the game's player menu. Your links stop working when your mod reloads,
 and only your newest 64 work; a click on an older one says so in chat.
 
-**Commands.** `CommandRegister( name, description )` adds `/name`, for you only. Typing it calls
+### Commands of your own {#own-commands}
+
+`CommandRegister( name, description )` adds `/name`, for you only. Typing it calls
 `OnCommand_<name>( args )`, with `args` the rest of the line:
 
 ```lua sample=command file=init.lua
@@ -1157,7 +1197,7 @@ with a chat line. A command is typed with its slash (see [Typing commands](#comm
 only, and the game's suggestion box lists it as soon as the mod has registered it. The host's own commands:
 `/mods`, `/mods <mod>`, `/mods off <mod>`, `/mods on <mod>`, `/reloadmods`, `/inspect`, `/export`, `/preview`, `/try`.
 
-## Game menus and profiles {#menus}
+## Game menus and profiles {#menus since=0.4.0}
 
 `InventoryIsOpen()` is true while your bag is open. The game's other windows have names too, and your mod's
 `OnMenuOpened( name )` and `OnMenuClosed( name )` are called when one opens or closes:
@@ -1197,7 +1237,9 @@ function OnMenuClosed(name) show() end
 A sound for a menu needs no Lua: `sounds/menu_open_inventory.ogg` (see [sounds](#sounds)). Try the callbacks with
 `/try <mod> menu shop` and `/try <mod> menu shop closed`.
 
-**Someone's CosmiKoi.** A click on the CosmiKoi box of a profile opens the list of CosmiKoi that player owns. Your
+### Someone's CosmiKoi {#profile-koi}
+
+A click on the CosmiKoi box of a profile opens the list of CosmiKoi that player owns. Your
 mod gets the same list: `OnProfileKoiShown( player, koi )`, with the name the profile shows and `koi` as `{ [koi
 id] = how many }`, the way `WalletGetKoiCounts()` gives your statue's. `ProfileKoiGet()` gives both while that
 window is open. A mod cannot ask for anyone's list; it sees only the one you opened.
@@ -1219,10 +1261,14 @@ end
 
 ## Notices, timers, sounds, text files {#more}
 
-**Notices** show a short text at the top centre for a few seconds: `NoticeShow( text, seconds )`. Your mod's id
+### Notices {#notices}
+
+Notices show a short text at the top centre for a few seconds: `NoticeShow( text, seconds )`. Your mod's id
 in violet stands above it.
 
-**Timers** call a function later or again and again (real seconds):
+### Timers {#timers}
+
+Timers call a function later or again and again (real seconds):
 
 ```lua sample=timers file=init.lua
 TimerAfter(3, function()
@@ -1237,10 +1283,14 @@ end)
 -- TimerCancel(id) stops it.
 ```
 
-**Sounds from Lua.** `SoundPlay( "files/ding.wav", 0.5 )` plays a file of your mod once; `SoundLoop( id, file,
+### Sounds from Lua {#lua-sounds}
+
+`SoundPlay( "files/ding.wav", 0.5 )` plays a file of your mod once; `SoundLoop( id, file,
 volume )` plays one over and over until `SoundStop( id )`. Same file rules as [sounds](#sounds).
 
-**Text files for OBS.** `ExportText( name, text )` writes `mods_data/<mod>/export/<name>.txt`. In OBS, add a
+### Text files for OBS {#obs}
+
+`ExportText( name, text )` writes `mods_data/<mod>/export/<name>.txt`. In OBS, add a
 **Text (GDI+)** source, tick **Read from file** and pick that file; OBS shows the new text whenever it changes. The
 full path is on the Mods page (**Files for OBS**) and in `/mods <mod>`. A file is written at most every 0.25 s, and
 a mod's files together at most 8 times and 128 KB a second; a newer text waits and is written when its turn comes
@@ -1260,33 +1310,14 @@ end
 Check the file without travelling: `/try <mod> holyland` writes `Now in: holyland`. `mods/stream_ticker` does this for your last item and
 your currency.
 
-**Numbers and times as text.** `TextNumber(45380)` gives `"45,380"`, `TextNumber(2.5, 1)` gives `"2.5"`.
+### Numbers and times as text {#text}
+
+`TextNumber(45380)` gives `"45,380"`, `TextNumber(2.5, 1)` gives `"2.5"`.
 `TextDuration(252)` gives `"4:12"`, `TextDuration(4000, "long")` gives `"1 h 06 min"`. `os.date("%H:%M")` is the
 time now, `os.time()` the seconds since 1970 (good for "how long ago"). `string.format("%d of %d", 3, 10)` builds
 a text from parts.
 
-## Reading _api.txt and _names.txt {#reference}
-
-Both files are plain text in `mods/`; open them in any text editor and use its search (**Ctrl+F**).
-
-Its first line names the ShorelandsMods version it was written by (the `needs_host` for your `mod.xml`, see
-[Versions](#versions)). Then it has one line per function, grouped by topic (Player, Wallet, Inventory, HUD, Windows,
-...). A line reads:
-
-```
-WalletGetCurrency() -> currency:number|nil  -- your currency (the number on the wallet); nil when you are not in the world
-```
-
-- `WalletGetCurrency()` is what you write. Arguments in `[brackets]` are optional.
-- `-> currency:number|nil` is what you get back: a number, or `nil`.
-- After `--` comes what it does, and when it gives `nil` or `false`.
-- Lines starting with `On` are callbacks: you write that function, the game calls it.
-
-Search for a word of what you want to do (`koi`, `wallet`, `chat`, `window`), not for a function name you guess.
-
-`_names.txt` has a section per kind of file: `[textures]` (name, then size), `[items]` (id, size, name), `[koi]`
-(id, name), `[sounds]`, `[grounds]`, `[cues]` and `[messages]` (every server and info line: its key, its values,
-the line and its style). To find the id of an item or koi, search for its name.
+[GROUP Finish your mod]
 
 ## When something goes wrong {#wrong}
 
@@ -1383,3 +1414,32 @@ changed its meaning, a key moved). ShorelandsMods shows it and does nothing else
 needs host 0.3.0, you have 0.2.1; update ShorelandsMods to use it`. ShorelandsMods counts the same way: a new last
 number only fixes things, a new middle number adds things, a new first number can break mods. While its first
 number is 0, as now, a new middle number can break mods too, so look at the changes when it goes up.
+
+[GROUP Look it up]
+
+## Reading _api.txt and _names.txt {#reference}
+
+Both files are plain text in `mods/`; open them in any text editor and use its search (**Ctrl+F**).
+
+Its first line names the ShorelandsMods version it was written by (the `needs_host` for your `mod.xml`, see
+[Versions](#versions)). Then it has one line per function, grouped by topic (Player, Wallet, Inventory, HUD, Windows,
+...). A line reads:
+
+```
+WalletGetCurrency() -> currency:number|nil  -- your currency (the number on the wallet); nil when you are not in the world
+```
+
+- `WalletGetCurrency()` is what you write. Arguments in `[brackets]` are optional.
+- `-> currency:number|nil` is what you get back: a number, or `nil`.
+- After `--` comes what it does, and when it gives `nil` or `false`.
+- Lines starting with `On` are callbacks: you write that function, the game calls it.
+
+Search for a word of what you want to do (`koi`, `wallet`, `chat`, `window`), not for a function name you guess.
+
+`_names.txt` has a section per kind of file: `[textures]` (name, then size), `[items]` (id, size, name), `[koi]`
+(id, name), `[sounds]`, `[grounds]`, `[cues]` and `[messages]` (every server and info line: its key, its values,
+the line and its style). To find the id of an item or koi, search for its name.
+
+[API]
+
+[CHANGELOG]

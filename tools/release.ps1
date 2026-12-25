@@ -114,7 +114,7 @@ Copy-Item (Join-Path $timeProvider 'LICENSE.TXT') (Join-Path $target 'licenses/d
 Copy-Item (Join-Path $timeProvider 'THIRD-PARTY-NOTICES.TXT') (Join-Path $target 'licenses/dotnet-runtime.THIRD-PARTY-NOTICES.txt')
 $readme = (Get-Content -Raw (Join-Path $root 'package/README.txt')).Replace('@VERSION@', $version)
 [IO.File]::WriteAllText((Join-Path $stage 'ShorelandsMods-README.txt'), $readme, (New-Object Text.UTF8Encoding $false))
-& $python -I (Join-Path $root 'guide/build_html.py') (Join-Path $root 'guide/guide.md') (Join-Path $stage 'mods/_guide.html')
+& $python -I (Join-Path $root 'guide/build_html.py') (Join-Path $root 'guide/guide.md') (Join-Path $stage 'mods/_guide.html') --release $version
 if ($LASTEXITCODE -ne 0) { Fail 'the guide page failed to build' }
 foreach ($example in $examples) { Copy-Item -Recurse (Join-Path $root "examples/$example") (Join-Path $stage "mods/$example") }
 
