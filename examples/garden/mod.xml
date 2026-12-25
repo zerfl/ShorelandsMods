@@ -1,0 +1,8 @@
+<Mod
+  name="Garden"
+  description="The crops on your island at a glance: how many are ready, what grows and what is dry, with a notice when crops ripen. /garden lists them."
+  version="1.0.0"
+  author="ShorelandsMods examples"
+  made_for_game="0.71b"
+  needs_host="0.5.0"
+/>
