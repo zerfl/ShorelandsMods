@@ -2,7 +2,7 @@ ShorelandsMods @VERSION@
 ========================
 
 Casual mods for Shorelands: art packs, sound packs, fishing cues and small Lua scripts (HUD lines,
-windows, chat helpers) that you put into a folder. Nine example mods and a guide for making your own come
+windows, chat helpers) that you put into a folder. Seventeen example mods and a guide for making your own come
 with it. Mods only change what you see and hear on your own PC; they cannot act in the game for you.
 
 Needs: BepInEx 5 (made with 5.4.23, Unity Mono, x64) installed in the game folder.

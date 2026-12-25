@@ -59,7 +59,7 @@ To remove a mod, delete its folder. What it changed goes back to the game's own 
 
 ### The mods that come with it {#examples}
 
-The release puts fifteen example mods in `mods/`, all of them on. Switch off on the Mods page what you do not
+The release puts seventeen example mods in `mods/`, all of them on. Switch off on the Mods page what you do not
 want; each has a `README.txt` saying what it does, its settings and which part of modding it shows.
 
 | Mod | What it does | What it shows a mod maker |
@@ -79,6 +79,8 @@ want; each has a `README.txt` saying what it does, its settings and which part o
 | `server_alerts` | Announcements, a shutdown countdown, a visitor doorbell, cooldown timers | `OnServerMessage`, a HUD panel, timers |
 | `fishing_journal` | Catches, spooked fish and fish that got away (`/journal`) | Fishing outcomes, `OnActivityChanged`, `OnItemGained` |
 | `step_counter` | Your steps per ground (`/steps`) | `OnStep`, `OnGroundChanged`, `OnMenuOpened`, `MenuGetOpen` |
+| `garden` | The crops on your island: ready, growing, dry (`/garden`) | `CropGetPlanted`, `OnCropsRipened`, a notice |
+| `koi_aura` | Your aura in numbers, and what the last koi changed (`/aura`) | `AuraGet`, `OnAuraChanged` |
 
 ### The Mods page
 

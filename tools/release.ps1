@@ -4,7 +4,7 @@ Builds dist\ShorelandsMods-<version>.zip, the package that players unzip into th
 
 .DESCRIPTION
 Checks the formatting (CSharpier), runs the tests, builds the plugin, checks the DLL, stages the plugin with its
-bundled libraries and licences, the README, the guide and the fifteen example mods, writes a reproducible zip and
+bundled libraries and licences, the README, the guide and the seventeen example mods, writes a reproducible zip and
 checks what is in it. Installs nothing, uploads nothing. Needs the .NET SDK and Python 3 (for the guide page).
 
 .PARAMETER GameDir
@@ -20,9 +20,9 @@ $ProgressPreference = 'SilentlyContinue'
 Set-StrictMode -Version 2
 
 $examples = @(
-    'chat_helper', 'cozy_sounds', 'example', 'fishing_journal', 'icon_pack', 'koi_checklist', 'koi_compare',
-    'offering_reminder', 'sales_ledger', 'server_alerts', 'session_stats', 'sound_pack', 'step_counter',
-    'stream_ticker', 'ui_skin'
+    'chat_helper', 'cozy_sounds', 'example', 'fishing_journal', 'garden', 'icon_pack', 'koi_aura', 'koi_checklist',
+    'koi_compare', 'offering_reminder', 'sales_ledger', 'server_alerts', 'session_stats', 'sound_pack',
+    'step_counter', 'stream_ticker', 'ui_skin'
 )
 $libraries = @('Lua', 'Microsoft.Bcl.TimeProvider', 'Microsoft.Bcl.AsyncInterfaces')
 
