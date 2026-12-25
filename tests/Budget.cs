@@ -658,7 +658,7 @@ function OnCommand_heavy() spin(55000) end
     }
 
     // The game's reads for the shipped examples: 1,816 koi (and the game's empty #0), bags with 20 koi, a statue of
-    // 431 koi, a running offering round.
+    // 431 koi, a running offering round, a field of 200 crops, an aura.
     sealed class FakeGame : Area
     {
         public readonly Dictionary<int, int> Statue = new Dictionary<int, int>();
@@ -669,6 +669,22 @@ function OnCommand_heavy() spin(55000) end
             for (int i = 1; i <= 431; i++)
                 Statue[i * 4] = 1 + i % 3;
         }
+
+        public readonly byte[] Looks = Enumerable.Range(0, 40).Select(i => (byte)(i * 6)).ToArray();
+
+        public List<Planted> Field() =>
+            Enumerable
+                .Range(0, 200)
+                .Select(i => new Planted
+                {
+                    Crop = 1 + i % 9,
+                    Item = 1 + i % 9,
+                    Name = "Crop " + i % 9,
+                    Stage = 1 + i % 4,
+                    Stages = 4,
+                    Watered = i % 3 == 0,
+                })
+                .ToList();
 
         protected internal override void Register(AreaSetup s)
         {
@@ -717,6 +733,9 @@ function OnCommand_heavy() spin(55000) end
             s.Function("OfferingHasOwn()", "", c => c.Return(false));
             s.Function("WeatherIsRaining()", "", c => c.Return(false));
             s.Function("DayStateGet()", "", c => c.Return("day"));
+            s.Function("CropGetPlanted()", "", c => c.Return(Planted.List(Field())));
+            s.Function("CropCountReady()", "", c => c.Return(Field().Count(p => p.Ready), 200));
+            s.Function("AuraGet()", "", c => c.Return(Auras.Table(Looks)));
         }
     }
 
@@ -763,6 +782,8 @@ function OnCommand_heavy() spin(55000) end
         rig.Commands.Type("koi");
         rig.Commands.Type("example window");
         rig.Commands.Type("stats");
+        rig.Commands.Type("garden");
+        rig.Commands.Type("aura");
         var koiWindow = rig.Windows.Windows.First(w => w.ModId == "koi_checklist");
         for (int round = 0; round < 6; round++)
         {
@@ -779,6 +800,9 @@ function OnCommand_heavy() spin(55000) end
             game.Statue[1000 + round] = 1;
             rig.Host.Fire("OnInventoryChanged");
             rig.Host.Fire("OnWalletChanged", 4, new Args(54380 + round, 3, 100, 0));
+            rig.Host.Fire("OnCropsChanged");
+            rig.Host.Fire("OnCropsRipened", () => Planted.List(game.Field()));
+            rig.Host.Fire("OnAuraChanged", 2, () => new Args(Auras.Table(game.Looks), Auras.Table(Auras.None)));
             rig.Host.Fire("OnItemGained", () => Item(9999, "Speckled koi 7", 1, 7));
             for (int h = 0; h < 30; h++)
                 rig.Tooltips.Lines(TooltipSource.OwnBag, () => Item(9999, "Speckled koi " + h, 1, h));

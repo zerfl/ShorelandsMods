@@ -23,6 +23,12 @@ namespace ShorelandsMods.Core.Areas
         // Currency and CITB now; null outside the world.
         double[] Wallet();
 
+        // Ready to harvest; null for an unknown crop.
+        Planted? Crop(int id);
+
+        // The aura's strengths now (Auras.Effects), all 0 outside the world.
+        byte[] Aura();
+
         // The game's messages, for msg; null without them.
         MessageArea Messages { get; }
     }
@@ -64,8 +70,14 @@ namespace ShorelandsMods.Core.Areas
             ["OnItemTooltip"] = "tooltip <item id>",
             ["OnServerMessage"] = MessageWords,
             ["OnProfileKoiShown"] = ProfileKoiWords,
+            ["OnCropsRipened"] = RipeWords,
+            ["OnPetChanged"] = "pet <item id>",
+            ["OnAuraChanged"] = AuraWords,
         };
         const string ProfileKoiWords = "profilekoi <name> <koi id>[x<count>] ...";
+
+        const string RipeWords = "ripe <crop id> [count]";
+        const string AuraWords = "aura <effect> <0 to 255> ...";
 
         const string MessageWords = "msg <KEY> [name=value ...]";
 
@@ -87,6 +99,10 @@ namespace ShorelandsMods.Core.Areas
                 ("OnWalletChanged", "earn <amount>, spend <amount>"),
                 ("OnItemGained", "item <id> [count], koi <id>"),
                 ("OnInventoryChanged", "inventory"),
+                ("OnCropsChanged", "crops"),
+                ("OnCropsRipened", RipeWords),
+                ("OnPetChanged", "pet <item id>, pet none"),
+                ("OnAuraChanged", AuraWords),
                 ("OnOfferingHasOwnChanged", "offering, offering done"),
                 ("OnOfferingRoundStarted", "round [seconds]"),
                 (
@@ -115,6 +131,9 @@ namespace ShorelandsMods.Core.Areas
             return first
                 .Replace("<name> <text>", "Friend " + DefaultText)
                 .Replace("<amount>", "100")
+                .Replace(RipeWords, "ripe 4 3")
+                .Replace("pet <item id>", "pet 50000")
+                .Replace(AuraWords, "aura cold 120")
                 .Replace("<item id>", "101")
                 .Replace("<id> [count]", "101")
                 .Replace("<window id>", "main")
@@ -169,6 +188,14 @@ namespace ShorelandsMods.Core.Areas
                 (plan, problem) = Item(word, words, facts);
             else if (word == "inventory")
                 plan = Call("OnInventoryChanged");
+            else if (word == "crops")
+                plan = Call("OnCropsChanged");
+            else if (word == "ripe")
+                (plan, problem) = Ripe(words, facts);
+            else if (word == "pet")
+                (plan, problem) = Pet(words, facts);
+            else if (word == "aura")
+                (plan, problem) = Aura(words, facts);
             else if (word == "offering")
                 (plan, problem) =
                     words.Count == 1 ? Ok(Call("OnOfferingHasOwnChanged", true))
@@ -299,6 +326,70 @@ namespace ShorelandsMods.Core.Areas
             if (t == null)
                 return No("there is no item " + id + " (_names.txt lists them)");
             return Ok(Call("OnItemGained", t));
+        }
+
+        const int MaxRipe = 100;
+
+        static (TryPlan, string) Ripe(List<string> words, ITryFacts facts)
+        {
+            int count = 1;
+            if (
+                words.Count < 2
+                || words.Count > 3
+                || !int.TryParse(words[1], out int id)
+                || words.Count == 3 && (!int.TryParse(words[2], out count) || count < 1 || count > MaxRipe)
+            )
+                return No("ripe needs a crop's id and may take a count (1 to " + MaxRipe + "), like ripe 4 3");
+            if (!(facts.Crop(id) is Planted crop))
+                return No("there is no crop " + id);
+            var plan = Call("OnCropsRipened", Planted.List(Enumerable.Repeat(crop, count).ToList()));
+            plan.Shown =
+                "OnCropsRipened({ " + Show(crop.ToLua()) + (count > 1 ? ", ... (" + count + " crops)" : "") + " })";
+            return Ok(plan);
+        }
+
+        static (TryPlan, string) Pet(List<string> words, ITryFacts facts)
+        {
+            if (words.Count == 2 && words[1] == "none")
+                return Ok(Call("OnPetChanged", LuaValue.Nil));
+            if (words.Count != 2 || !int.TryParse(words[1], out int id))
+                return No("pet needs a pet's item id, like pet 50000, or pet none");
+            var item = facts.Item(id, 1, 0);
+            if (
+                item == null
+                || item["category"].Type != LuaValueType.String
+                || item["category"].Read<string>() != "pets"
+            )
+                return No("there is no pet " + id + " (_names.txt lists the items)");
+            var t = new LuaTable(0, 2);
+            t["id"] = id;
+            t["name"] = item["name"];
+            return Ok(Call("OnPetChanged", t));
+        }
+
+        // The aura now with the typed effects changed.
+        static (TryPlan, string) Aura(List<string> words, ITryFacts facts)
+        {
+            if (words.Count < 3 || words.Count % 2 == 0)
+                return No("aura needs effects with their strength from 0 to 255, like aura cold 120");
+            var before = facts.Aura();
+            var now = before.Take(Auras.Effects.Length).ToArray();
+            var shown = new List<string>();
+            for (int i = 1; i < words.Count; i += 2)
+            {
+                int effect = Array.IndexOf(Auras.Effects, words[i].ToLowerInvariant());
+                if (effect < 0)
+                    return No(
+                        "\"" + TextEscape.Clip(words[i], 40) + "\" is no effect: " + string.Join(", ", Auras.Effects)
+                    );
+                if (!byte.TryParse(words[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out byte strength))
+                    return No(words[i] + " needs a strength from 0 to 255, like aura cold 120");
+                now[effect] = strength;
+                shown.Add(Auras.Effects[effect] + " = " + strength);
+            }
+            var plan = Call("OnAuraChanged", Auras.Table(now), Auras.Table(before));
+            plan.Shown = "OnAuraChanged({ " + string.Join(", ", shown) + ", ... }, <before>)";
+            return Ok(plan);
         }
 
         static (TryPlan, string) Tooltip(List<string> words, ITryFacts facts)
@@ -493,7 +584,23 @@ namespace ShorelandsMods.Core.Areas
                                     .Select(kv => "[" + Show(kv.Key) + "] = " + Show(kv.Value))
                             )
                             + " }";
-                    var keys = new[] { "type", "sender", "text", "id", "name", "count", "meta", "category" };
+                    var keys = new[]
+                    {
+                        "type",
+                        "sender",
+                        "text",
+                        "id",
+                        "name",
+                        "count",
+                        "meta",
+                        "category",
+                        "crop",
+                        "item",
+                        "stage",
+                        "stages",
+                        "ready",
+                        "watered",
+                    };
                     return "{ "
                         + string.Join(
                             ", ",

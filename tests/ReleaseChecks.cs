@@ -32,7 +32,7 @@ static partial class Program
     }
 
     static readonly Regex KnownReference = new Regex(
-        @"^(mscorlib|netstandard|System(\..+)?|UnityEngine(\..+)?|Unity\..+|Game|Mirror|Newtonsoft\.Json|Sirenix\..+|BepInEx|0Harmony|Lua|Microsoft\.Bcl\..+)$"
+        @"^(mscorlib|netstandard|System(\..+)?|UnityEngine(\..+)?|Unity\..+|Game(\.Client)?|Mirror|Newtonsoft\.Json|Sirenix\..+|BepInEx|0Harmony|Lua|Microsoft\.Bcl\..+)$"
     );
 
     // The host DLL: references only the game, Unity, BepInEx and the bundled libraries, and has no test entry point.

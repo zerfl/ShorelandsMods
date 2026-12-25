@@ -192,6 +192,26 @@ function OnFirefliesChanged(out)
   event("OnFirefliesChanged: " .. tostring(out))
 end
 
+-- Your own island's field changed (planted, watered, grown, harvested), or you came to your island or left it.
+function OnCropsChanged()
+  event("OnCropsChanged")
+end
+
+-- Crops on your own island became ready to harvest while you are there: a list as CropGetPlanted gives.
+function OnCropsRipened(crops)
+  event("OnCropsRipened: " .. #crops .. " ready")
+end
+
+-- Another pet follows you now ({ id, name }), or none does any more (nil).
+function OnPetChanged(pet)
+  event("OnPetChanged: " .. (pet and pet.name or "none"))
+end
+
+-- Your aura changed, as when you take or put away a koi: the strengths now and before, as AuraGet gives them.
+function OnAuraChanged(aura, before)
+  event("OnAuraChanged")
+end
+
 -- true: an offering of yours joined the running round; false: you have none in it any more.
 function OnOfferingHasOwnChanged(has_own)
   event("OnOfferingHasOwnChanged: " .. tostring(has_own))

@@ -32,6 +32,10 @@ namespace ShorelandsMods.Core.Areas
         // For /try: an item as OnItemGained gets it (null for an unknown id); currency and CITB (null outside the world).
         LuaTable ItemTable(int id, int count, int meta);
         double[] Wallet();
+
+        // A crop ready to harvest (null for an unknown id) and the aura's strengths now (all 0 outside the world).
+        Planted? Crop(int id);
+        byte[] Aura();
     }
 
     // The player's tools for making mods: inspect mode, exporting the game's original art, previewing a mod's sounds
@@ -384,6 +388,10 @@ namespace ShorelandsMods.Core.Areas
             public LuaTable Item(int id, int count, int meta) => tools.ItemTable(id, count, meta);
 
             public double[] Wallet() => tools.Wallet();
+
+            public Planted? Crop(int id) => tools.Crop(id);
+
+            public byte[] Aura() => tools.Aura();
 
             public MessageArea Messages => mod.Host.Area<MessageArea>();
         }

@@ -60,6 +60,9 @@ namespace ShorelandsMods.Game
             areas.Add(gameMenus.Area = new MenuArea(gameMenus));
             areas.Add(new DataTablesArea());
             areas.Add(new WorldArea());
+            areas.Add(new CropArea());
+            areas.Add(new PetArea());
+            areas.Add(new AuraArea());
             areas.Add(new OfferingArea(harmony));
             var root = new GameObject("ShorelandsMods assets").transform;
             DontDestroyOnLoad(root.gameObject);

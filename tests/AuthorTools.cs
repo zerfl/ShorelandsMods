@@ -597,6 +597,10 @@ CommandRegister('try', 'mine')
                     "OnMenuClosed",
                     "OnProfileKoiShown",
                     "OnFirefliesChanged",
+                    "OnCropsChanged",
+                    "OnCropsRipened",
+                    "OnPetChanged",
+                    "OnAuraChanged",
                 }.Select(f => "function " + f + "() end")
             )
         );
@@ -612,7 +616,7 @@ CommandRegister('try', 'mine')
             .Where(e => !rig.Try("all " + e).Contains(" ran ("))
             .ToList();
         Check(
-            everything.Count == 22 && broken.Count == 0,
+            everything.Count == 26 && broken.Count == 0,
             "the example of every shortcut (the Mods page lists them) works",
             string.Join(", ", broken)
         );
@@ -626,5 +630,62 @@ CommandRegister('try', 'mine')
         );
         said = rig.Try("bad town");
         Check(said.Contains("bad is not running (failed"), "a stopped mod cannot be tried", said);
+    }
+
+    static void TryOwnThings()
+    {
+        var spy = new SpyArea();
+        var tools = new FakeTools();
+        tools.AuraNow[4] = 100;
+        tools.AuraNow[11] = 42;
+        using var rig = new Rig(spy, new ToolsArea(tools));
+        rig.Mod(
+            "t",
+            @"
+function OnFirefliesChanged(o) Out('fireflies', o) end
+function OnCropsChanged() Out('crops') end
+function OnCropsRipened(l) Out('ripe', #l, l[1].crop, l[1].name, l[1].ready) end
+function OnPetChanged(p) Out('pet', p and p.id, p and p.name) end
+function OnAuraChanged(a, b) Out('aura', a.cold, b.cold, a.eye_color, a.wisp) end
+"
+        );
+        rig.Start();
+        string Last(string words)
+        {
+            spy.Out.Clear();
+            string said = rig.Try("t " + words);
+            return spy.Out.Count == 1 ? spy.Out[0] : said;
+        }
+        var cases = new (string Words, string Want)[]
+        {
+            ("fireflies", "fireflies\ttrue"),
+            ("fireflies stop", "fireflies\tfalse"),
+            ("crops", "crops"),
+            ("ripe 4 3", "ripe\t3\t4\tCrop 4\ttrue"),
+            ("ripe 4", "ripe\t1\t4\tCrop 4\ttrue"),
+            ("pet 50000", "pet\t50000\tItem 50000"),
+            ("pet none", "pet\tnil\tnil"),
+            ("aura cold 120", "aura\t120\t100\t42\t0"),
+            ("aura cold 0 wisp 7", "aura\t0\t100\t42\t7"),
+        };
+        CheckEach("/try for crops, pets, aura and fireflies", cases, cases.Length, c =>
+        {
+            string got = Last(c.Words);
+            return got == c.Want ? null : c.Words + " gave " + got;
+        });
+        var refused = new (string Words, string Why)[]
+        {
+            ("ripe 99", "there is no crop 99"),
+            ("ripe 4 0", "like ripe 4 3"),
+            ("pet 101", "there is no pet 101"),
+            ("aura cold 256", "from 0 to 255"),
+            ("aura frost 5", "is no effect: heat_haze"),
+            ("OnAuraChanged 1", "try aura <effect>"),
+        };
+        CheckEach("/try says why not", refused, refused.Length, c =>
+        {
+            string got = Last(c.Words);
+            return got.Contains(c.Why) ? null : c.Words + " gave " + got;
+        });
     }
 }

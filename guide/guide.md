@@ -657,8 +657,60 @@ when it matters how it looks. As in the game, `/try <mod> rain` and `/try <mod> 
 `OnWeatherChanged("clear")`.
 
 **The fireflies.** `FirefliesAreOut()` and `OnFirefliesChanged( out )` say whether the coloured fireflies are out. The
-server switches them for everyone, and they may stay out for weeks, so keep a `fireflies_loop` quiet. `/try <mod> fireflies`
-and `fireflies stop` call the callback.
+server switches them for everyone, and they may stay out for weeks, so keep a `fireflies_loop` quiet.
+
+**Your crops.** `CropGetPlanted()` lists what stands on your own island: each crop's `name`, its `stage` out of
+`stages`, whether it is `ready` to harvest and whether it is `watered` (it only grows while it is).
+`CropCountReady()` gives just the two numbers. The game knows your crops only while you are on your island; away from
+it both give `nil`. `OnCropsChanged()` is called for every change and when you come or leave, `OnCropsRipened( crops )`
+when crops become ready while you are there:
+
+```lua sample=crops file=init.lua
+local function show()
+  local ready, planted = CropCountReady()
+  if planted == nil then
+    HudShow("crops", false)  -- not on your island
+    return
+  end
+  HudText("crops", ready .. " of " .. planted .. " crops ready")
+  HudShow("crops", true)
+end
+show()
+
+function OnCropsChanged()
+  show()
+end
+
+function OnCropsRipened(crops)
+  NoticeShow(#crops .. " ready, the first is " .. crops[1].name)
+end
+```
+
+Where a crop stands is not told, on purpose: with that an outside tool could harvest by itself. For the same reason
+nothing tells you about the crops on another player's island.
+
+**Your pet.** `PetGetFollowing()` gives the pet that follows you as `{ id, name }`, or `nil`; `OnPetChanged( pet )` is
+called when another one follows you or none does any more (`pet` is `nil` then).
+
+**Your aura.** The koi you carry give you an aura of 20 effects. `AuraGet()` gives each one's strength from 0 to 255,
+by name (`AuraGet().cold`), and `OnAuraChanged( aura, before )` is called when you take or put away a koi:
+
+```lua sample=aura file=init.lua
+function OnAuraChanged(aura, before)
+  for effect, strength in pairs(aura) do
+    if strength ~= before[effect] then
+      GamePrint(effect .. ": " .. before[effect] .. " to " .. strength)
+    end
+  end
+end
+```
+
+The effects are `heat_haze`, `bubble_rain`, `rising_rocks`, `wind_spiral`, `cold`, `static_field`, `wisp`,
+`arrow_strike`, `glow_dust`, `acid_blisters`, `footprints`, `eye_color`, `light_beams`, `afterimage`, `void_holes`,
+`power_aura`, `floating_crystal`, `reverb_pulse`, `pendulum_orb` and `infinity_loop`. Only your own aura can be read.
+
+To try these: `/try <mod> fireflies` (or `fireflies stop`), `/try <mod> crops`, `/try <mod> ripe 6 3` (three carrots; 6
+is the crop's id), `/try <mod> pet 50000` (or `pet none`) and `/try <mod> aura cold 120`.
 
 ### Trying a callback now {#try}
 

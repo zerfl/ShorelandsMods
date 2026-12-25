@@ -197,6 +197,28 @@ static partial class Program
         );
     }
 
+    // A login as recorded: the aura arrives empty and fills in within 0.2 s.
+    static void SettledValues()
+    {
+        var w = new Settled<int>();
+        bool Next(double t, bool inWorld, int v) => w.Next(t, inWorld, v, out _);
+        Check(
+            !Next(0, true, 0) && !Next(0.15, true, 7) && !Next(0.7, true, 7),
+            "a value that fills in at login is the baseline"
+        );
+        Check(
+            !Next(1, true, 8) && !Next(1.3, true, 9) && !Next(1.6, true, 9),
+            "nothing is reported while it still changes"
+        );
+        Check(w.Next(1.9, true, 9, out int before) && before == 7, "then one change, with the value before it");
+        Check(!Next(2.5, true, 9), "and only once");
+        Check(!Next(3, true, 5) && !Next(3.1, true, 9) && !Next(4, true, 9), "a value that goes back is no change");
+        Check(
+            !Next(5, false, 0) && !Next(6, true, 3) && !Next(7, true, 3),
+            "after a relogin the first value is the baseline again"
+        );
+    }
+
     static void Fireflies()
     {
         var audio = new FakeAudio();
@@ -233,5 +255,82 @@ static partial class Program
             ("arriving without them", Frame(false), " /  / +rain"),
         };
         CheckEach("fireflies", cases, cases.Length, c => c.Got == c.Want ? null : c.What + " gave " + c.Got);
+    }
+
+    static void CropChanges()
+    {
+        var spy = new SpyArea();
+        using var rig = new Rig(spy);
+        rig.Mod(
+            "c",
+            "function OnCropsChanged() Out('changed') end\n"
+                + "function OnCropsRipened(l) for _, c in ipairs(l) do Out('ripe', #l, c.name, c.stage, c.x, c.y) end end"
+        );
+        rig.Start();
+        var watch = new CropWatch();
+        Planted At(int x, int stage, int crop = 6) =>
+            new Planted
+            {
+                Cell = (x, 0),
+                Crop = crop,
+                Name = "Crop " + crop,
+                Stage = stage,
+                Stages = 4,
+            };
+        double now = 0;
+        // null: the own field is not loaded.
+        string Field(double at, params Planted[] crops)
+        {
+            spy.Out.Clear();
+            now = at;
+            watch.Changed(rig.Host, now, crops);
+            watch.Update(rig.Host, now);
+            return string.Join("|", spy.Out);
+        }
+        string Wait(double until)
+        {
+            spy.Out.Clear();
+            watch.Update(rig.Host, until);
+            return string.Join("|", spy.Out);
+        }
+        var cases = new (string What, string Got, string Want)[]
+        {
+            ("no field yet", Field(0, null), ""),
+            ("coming to the island: ready crops are no event", Field(1, At(1, 4), At(2, 3), At(3, 3)), "changed"),
+            ("nothing ripened", Wait(2), ""),
+            ("one ripens", Field(3, At(1, 4), At(2, 4), At(3, 3)), "changed"),
+            ("the next one just after", Field(3.2, At(1, 4), At(2, 4), At(3, 4)), "changed"),
+            (
+                "both in one call, without their place",
+                Wait(3.5),
+                "ripe\t2\tCrop 6\t4\tnil\tnil|ripe\t2\tCrop 6\t4\tnil\tnil"
+            ),
+            ("once", Wait(4), ""),
+            ("a harvest", Field(5, At(1, 4)), "changed"),
+            ("another crop in a cell, already ready", Field(6, At(1, 4, 5)), "changed"),
+            ("is not ripening", Wait(7), ""),
+            ("a crop at its third stage", Field(8, At(1, 3)), "changed"),
+            ("leaving the island", Field(9, null), "changed"),
+            ("back when it ripened meanwhile", Field(10, At(1, 4)), "changed"),
+            ("is no event", Wait(11), ""),
+        };
+        CheckEach("crops", cases, cases.Length, c => c.Got == c.Want ? null : c.What + " gave " + c.Got);
+    }
+
+    static void AuraNames()
+    {
+        Check(
+            Auras.NameOf("HeatHazeFX") == "heat_haze" && Auras.NameOf("ColdFX") == "cold",
+            "an effect's name from the game's class name"
+        );
+        var looks = new byte[40];
+        looks[4] = 255;
+        looks[24] = 9;
+        var other = (byte[])looks.Clone();
+        other[24] = 10;
+        var same = new Auras.SameStrengths();
+        Check(same.Equals(looks, other), "another colour alone is no change of the aura");
+        other[4] = 254;
+        Check(!same.Equals(looks, other), "a strength is");
     }
 }

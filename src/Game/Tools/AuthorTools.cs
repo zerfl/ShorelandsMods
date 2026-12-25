@@ -47,6 +47,10 @@ namespace ShorelandsMods.Game.Tools
             return w != null ? new double[] { w.Currency, w.Citb } : null;
         }
 
+        public Planted? Crop(int id) => Areas.CropArea.Of(id);
+
+        public byte[] Aura() => Areas.AuraArea.Looks();
+
         sealed class Job
         {
             public Texture2D Source;

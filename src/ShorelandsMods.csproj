@@ -92,6 +92,9 @@
     <Reference Include="Game">
       <HintPath>$(GameManaged)\Game.dll</HintPath><Private>false</Private>
     </Reference>
+    <Reference Include="Game.Client">
+      <HintPath>$(GameManaged)\Game.Client.dll</HintPath><Private>false</Private>
+    </Reference>
     <Reference Include="Newtonsoft.Json">
       <HintPath>$(GameManaged)\Newtonsoft.Json.dll</HintPath><Private>false</Private>
     </Reference>

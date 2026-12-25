@@ -592,20 +592,37 @@ sealed class FakeTools : IAuthorTools
     // Items 1 to 999 exist, named "Item <id>".
     public Lua.LuaTable ItemTable(int id, int count, int meta)
     {
-        if (id < 1 || (id > 999 && id != 9999))
+        if (id < 1 || (id > 999 && id != 9999 && id != 50000))
             return null;
         var t = new Lua.LuaTable(0, 5);
         t["id"] = id;
         t["name"] = id == 9999 ? "Koi " + meta : "Item " + id;
         t["count"] = count;
         t["meta"] = meta;
-        t["category"] = "farming";
+        t["category"] = id == 50000 ? "pets" : "farming";
         return t;
     }
 
     public double[] WalletNow = { 5000, 3 };
 
     public double[] Wallet() => WalletNow;
+
+    // Crops 1 to 9 exist, with four stages.
+    public Planted? Crop(int id) =>
+        id < 1 || id > 9
+            ? (Planted?)null
+            : new Planted
+            {
+                Crop = id,
+                Item = id,
+                Name = "Crop " + id,
+                Stage = 4,
+                Stages = 4,
+            };
+
+    public byte[] AuraNow = new byte[40];
+
+    public byte[] Aura() => AuraNow;
 }
 
 // Test-only API for mods: Out(...) records values, Depth() reads the guard flag, Busy(ms) is host work.
