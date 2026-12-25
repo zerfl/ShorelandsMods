@@ -169,6 +169,7 @@ Out(ChatHighlight('carol', 'green'))
 
     static void PrintCapped()
     {
+        using var clock = new ManualClock();
         using var rig = new Rig();
         rig.Mod(
             "p",
