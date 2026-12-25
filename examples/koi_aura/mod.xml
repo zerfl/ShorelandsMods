@@ -1,0 +1,8 @@
+<Mod
+  name="Koi aura"
+  description="The strength of every effect in your aura as a number, and what changed when you took or put away a koi. /aura lists all."
+  version="1.0.0"
+  author="ShorelandsMods examples"
+  made_for_game="0.71b"
+  needs_host="0.5.0"
+/>
