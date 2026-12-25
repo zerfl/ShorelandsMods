@@ -4,6 +4,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A mod states the host version it needs in its
 `mod.xml` (`needs_host`).
 
+## [0.5.0] - 2026-12-25
+
+Checked on the game's 0.71b. Everything only adds.
+
+### Added
+
+- **Your crops.** `CropGetPlanted()` lists the crops on your own island (name, stage, ready, watered) and
+  `CropCountReady()` counts them. `OnCropsChanged()` is called when your field changes and when you come to your
+  island or leave it, `OnCropsRipened( crops )` when crops become ready while you are there. Where a crop stands is
+  not told, and nothing about other players' islands.
+- **Your aura.** `AuraGet()` gives the strength of each of the 20 aura effects from 0 to 255, and
+  `OnAuraChanged( aura, before )` says what a koi you took or put away changed. Only your own aura.
+- **Your pet.** `PetGetFollowing()` and `OnPetChanged( pet )`: the pet that follows you.
+- **Fireflies.** `FirefliesAreOut()` and `OnFirefliesChanged( out )` for the coloured fireflies, and
+  `fireflies_start`, `fireflies_stop` and `fireflies_loop` for a sound pack.
+- `/try <mod>` shortcuts: `fireflies`, `fireflies stop`, `crops`, `ripe <crop id> [count]`, `pet <item id>`,
+  `pet none` and `aura <effect> <0 to 255> ...`.
+- **Two new example mods.** `garden` (the crops on your island: ready, growing and dry, with a notice when they
+  ripen, `/garden`) and `koi_aura` (your aura in numbers and what the last koi changed, `/aura`).
+
 ## [0.4.0] - 2026-12-21
 
 Checked on the game's 0.70c. One change a sound pack notices: rain sounds no longer play while it snows (see
