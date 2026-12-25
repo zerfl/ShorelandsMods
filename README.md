@@ -21,7 +21,7 @@ game.
 
 ## Requirements
 
-- **Shorelands on 64-bit Windows**, tested with Playtest 0.69i.
+- **Shorelands on 64-bit Windows**, tested with Playtest 0.71b.
 - **[BepInEx 5.4.23, x64](https://github.com/BepInEx/BepInEx/releases)** installed in the game folder.
 
 The Lua runtime ([Lua-CSharp](https://github.com/nuskey8/Lua-CSharp)) is included.
