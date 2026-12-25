@@ -151,6 +151,7 @@ static partial class Program
         new("Observed", WeatherChanges),
         new("Observed", RainPackQuietInSnow),
         new("Observed", MeltingActivity),
+        new("Observed", Fireflies),
         new("Ground", GroundTable),
         new("Ground", GroundCells),
         new("Ground", GroundFootfalls),

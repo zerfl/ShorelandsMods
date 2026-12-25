@@ -440,6 +440,8 @@ The game has no sounds; a mod adds them. A file in `sounds/` named after an even
 | `rain_loop` | over and over while it rains |
 | `snow_start`, `snow_stop` | snow starts / stops |
 | `snow_loop` | over and over while it snows |
+| `fireflies_start`, `fireflies_stop` | the coloured fireflies come out / go away (the server switches them for everyone) |
+| `fireflies_loop` | over and over while they are out, by day too |
 | `music_town`, `music_playerland`, `music_holyland`, `music_frontierisland`, `music_snowisland` | over and over while you are there |
 | `music_town_night` (and the others with `_night`) | instead of the music above while it is night, if your mod has it |
 | `ui_open`, `ui_close` | a mod's window opens / closes |
@@ -653,6 +655,10 @@ while it snows too. Use them when it matters that something falls (fields are wa
 when it matters how it looks. As in the game, `/try <mod> rain` and `/try <mod> snow` call `OnRainChanged(true)` and
 `OnWeatherChanged` with `"rain"` or `"snow"`; `rain stop` and `snow stop` call `OnRainChanged(false)` and
 `OnWeatherChanged("clear")`.
+
+**The fireflies.** `FirefliesAreOut()` and `OnFirefliesChanged( out )` say whether the coloured fireflies are out. The
+server switches them for everyone, and they may stay out for weeks, so keep a `fireflies_loop` quiet. `/try <mod> fireflies`
+and `fireflies stop` call the callback.
 
 ### Trying a callback now {#try}
 

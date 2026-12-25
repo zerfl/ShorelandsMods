@@ -187,6 +187,11 @@ function OnWeatherChanged(weather)
   event("OnWeatherChanged: " .. weather)
 end
 
+-- The coloured fireflies came out (true) or went away (false), for everyone.
+function OnFirefliesChanged(out)
+  event("OnFirefliesChanged: " .. tostring(out))
+end
+
 -- true: an offering of yours joined the running round; false: you have none in it any more.
 function OnOfferingHasOwnChanged(has_own)
   event("OnOfferingHasOwnChanged: " .. tostring(has_own))

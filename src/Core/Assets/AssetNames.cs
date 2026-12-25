@@ -21,6 +21,9 @@ namespace ShorelandsMods.Core
             "snow_start",
             "snow_stop",
             "snow_loop",
+            "fireflies_start",
+            "fireflies_stop",
+            "fireflies_loop",
             "ui_open",
             "ui_close",
             "menu_open",
@@ -48,7 +51,7 @@ namespace ShorelandsMods.Core
                 : AssetScan.Unknown("sound event", name, SoundNames(messages));
 
         public static bool IsLoop(string sound) =>
-            sound == "rain_loop" || sound == "snow_loop" || sound.StartsWith("music_");
+            sound == "rain_loop" || sound == "snow_loop" || sound == "fireflies_loop" || sound.StartsWith("music_");
 
         public static readonly string[] CueSlots =
         {

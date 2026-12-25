@@ -82,6 +82,7 @@ namespace ShorelandsMods.Core.Areas
                 ("OnStep", "step [ground]"),
                 ("OnChatMessage", "whisper <name> <text>, chat <name> <text>, global <name> <text>"),
                 (weather, "rain, rain stop, snow, snow stop"),
+                ("OnFirefliesChanged", "fireflies, fireflies stop"),
                 ("OnLightChanged", "day, night, light <0 to 1>"),
                 ("OnWalletChanged", "earn <amount>, spend <amount>"),
                 ("OnItemGained", "item <id> [count], koi <id>"),
@@ -150,6 +151,11 @@ namespace ShorelandsMods.Core.Areas
                 (plan, problem) = Chat(word, type, words, what);
             else if (word == "rain" || word == "snow")
                 (plan, problem) = RainOrSnow(word, words, has);
+            else if (word == "fireflies")
+                (plan, problem) =
+                    words.Count == 1 ? Ok(Call("OnFirefliesChanged", true))
+                    : words[1] == "stop" ? Ok(Call("OnFirefliesChanged", false))
+                    : No("fireflies or fireflies stop");
             else if (word == "day" || word == "night")
                 plan = Call("OnLightChanged", word == "day" ? 1.0 : NightLevel);
             else if (word == "light")

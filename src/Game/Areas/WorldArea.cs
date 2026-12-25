@@ -17,8 +17,10 @@ namespace ShorelandsMods.Game.Areas
         static WorldArea instance;
         GameHook dayNight,
             snowLook,
+            fireflies,
             lightEvents;
         readonly WeatherWatch weather = new WeatherWatch();
+        readonly FireflyWatch fireflyWatch = new FireflyWatch();
         double lastLevel = double.NaN,
             lastChange = double.NegativeInfinity;
         int direction;
@@ -34,6 +36,7 @@ namespace ShorelandsMods.Game.Areas
         {
             dayNight = s.Hook("NetworkDayNight.Instance, currentIntensity, isRaining", "light and rain", TouchDayNight);
             snowLook = s.Hook("NetworkDayNight.snow, snowObject", "snow", TouchSnow);
+            fireflies = s.Hook("NetworkDayNight.fireflies", "the fireflies", TouchFireflies);
             lightEvents = s.Hook("NetworkDayNight.OnIntensityUpdated", "light change events", SubscribeLight);
             s.Function(
                     "WeatherGet() -> weather:string|nil",
@@ -63,6 +66,13 @@ namespace ShorelandsMods.Game.Areas
                     c => c.Return(HasDayNight() ? (LuaValue)DayState(Level(), Host.Env.Now) : LuaValue.Nil)
                 )
                 .Needs(dayNight, LuaValue.Nil);
+            s.Function(
+                    "FirefliesAreOut() -> out:boolean|nil",
+                    "whether the coloured fireflies are out (the server switches them for everyone, by day too); nil "
+                        + "when you are not in the world",
+                    c => c.Return(HasDayNight() ? (LuaValue)Fireflies() : LuaValue.Nil)
+                )
+                .Needs(fireflies, LuaValue.Nil);
             s.Callback(
                 "OnLightChanged( level:number )",
                 "the server sent a new light level (see LightGetLevel): in steps during dusk and dawn, and once at login"
@@ -77,6 +87,10 @@ namespace ShorelandsMods.Game.Areas
                 "the weather changed (weather as WeatherGet gives it), also between rain and snow while it keeps "
                     + "falling; not at login (read WeatherGet)"
             );
+            s.Callback(
+                "OnFirefliesChanged( out:boolean )",
+                "the coloured fireflies came out (true) or went away (false); not at login (read FirefliesAreOut)"
+            );
         }
 
         protected internal override void Update(double now)
@@ -84,6 +98,7 @@ namespace ShorelandsMods.Game.Areas
             if (!dayNight.Available)
                 return;
             bool inWorld = HasDayNight();
+            fireflyWatch.Next(Host, inWorld && fireflies.Available ? Fireflies() : (bool?)null);
             weather.Next(Host, inWorld ? WeatherNow() : null);
             if (inWorld)
                 Host.Area<SoundArea>()?.SetNight(Level() < NightBelow);
@@ -130,6 +145,17 @@ namespace ShorelandsMods.Game.Areas
                 _ = SnowShown();
             return true;
         }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static bool TouchFireflies()
+        {
+            if (NetworkDayNight.Instance != null)
+                _ = Fireflies();
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static bool Fireflies() => NetworkDayNight.Instance.fireflies;
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         static bool SubscribeLight()

@@ -596,6 +596,7 @@ CommandRegister('try', 'mine')
                     "OnMenuOpened",
                     "OnMenuClosed",
                     "OnProfileKoiShown",
+                    "OnFirefliesChanged",
                 }.Select(f => "function " + f + "() end")
             )
         );
@@ -611,7 +612,7 @@ CommandRegister('try', 'mine')
             .Where(e => !rig.Try("all " + e).Contains(" ran ("))
             .ToList();
         Check(
-            everything.Count == 21 && broken.Count == 0,
+            everything.Count == 22 && broken.Count == 0,
             "the example of every shortcut (the Mods page lists them) works",
             string.Join(", ", broken)
         );

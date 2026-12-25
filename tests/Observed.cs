@@ -196,4 +196,42 @@ static partial class Program
             string.Join("|", spy.Out)
         );
     }
+
+    static void Fireflies()
+    {
+        var audio = new FakeAudio();
+        var spy = new SpyArea();
+        using var rig = new Rig(new SoundArea(audio), spy);
+        rig.Mod("snd", null);
+        foreach (var n in new[] { "rain_loop", "fireflies_start", "fireflies_stop", "fireflies_loop" })
+            rig.WriteBytes("snd", "sounds/" + n + ".wav", Files.Wav(0.2));
+        rig.Mod("f", "function OnFirefliesChanged(out) Out(out) end");
+        rig.Start();
+        audio.ReadyAll();
+        rig.Host.Area<SoundArea>().SetZone("town");
+        rig.Host.Area<SoundArea>().SetWeather(Weather.Rain);
+        var watch = new FireflyWatch();
+        string Frame(bool? now)
+        {
+            spy.Out.Clear();
+            audio.Plays.Clear();
+            watch.Next(rig.Host, now);
+            rig.Run(0.05);
+            return string.Join("|", spy.Out)
+                + " / "
+                + string.Join("|", audio.Plays.Select(p => p.Split('@')[0]))
+                + " / "
+                + (audio.Playing.Contains("fireflies_loop.wav") ? "loop" : "")
+                + (audio.Playing.Contains("rain_loop.wav") ? "+rain" : "");
+        }
+        var cases = new (string What, string Got, string Want)[]
+        {
+            ("arriving while they are out: only the loop, beside the rain's", Frame(true), " /  / loop+rain"),
+            ("they go", Frame(false), "false / fireflies_stop.wav / +rain"),
+            ("they come", Frame(true), "true / fireflies_start.wav / loop+rain"),
+            ("leaving the world", Frame(null), " /  / +rain"),
+            ("arriving without them", Frame(false), " /  / +rain"),
+        };
+        CheckEach("fireflies", cases, cases.Length, c => c.Got == c.Want ? null : c.What + " gave " + c.Got);
+    }
 }

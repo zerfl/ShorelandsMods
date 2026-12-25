@@ -135,10 +135,12 @@ namespace ShorelandsMods.Core.Areas
         readonly Dictionary<string, double> lastPlayed = new Dictionary<string, double>();
         readonly List<(int Clip, double At)> retired = new List<(int, double)>();
         PackLoop music,
-            weatherLoop;
+            weatherLoop,
+            fireflyLoop;
         string zone,
             weather;
-        bool night;
+        bool night,
+            fireflies;
 
         // Picks among a sound's files; tests seed it.
         public Random Rng = new Random();
@@ -294,6 +296,8 @@ namespace ShorelandsMods.Core.Areas
         // "clear", "rain" or "snow" (Weather), for the weather loop; null outside the world.
         public void SetWeather(string w) => weather = w;
 
+        public void SetFireflies(bool f) => fireflies = f;
+
         protected internal override void Update(double now)
         {
             if (pack.Dirty.Count > 0)
@@ -309,6 +313,7 @@ namespace ShorelandsMods.Core.Areas
             music = Follow(music, m);
             string loop = weather == Weather.Rain || weather == Weather.Snow ? weather + "_loop" : null;
             weatherLoop = Follow(weatherLoop, loop != null && zone != null ? loop : null);
+            fireflyLoop = Follow(fireflyLoop, fireflies && zone != null ? "fireflies_loop" : null);
             for (int i = retired.Count - 1; i >= 0; i--)
                 if (now >= retired[i].At)
                 {
@@ -373,6 +378,7 @@ namespace ShorelandsMods.Core.Areas
             // A loop playing this mod's file fades out (or over to the next mod's); its clips stay loaded until then.
             music = Follow(music, music?.Name);
             weatherLoop = Follow(weatherLoop, weatherLoop?.Name);
+            fireflyLoop = Follow(fireflyLoop, fireflyLoop?.Name);
             var st = mod.Find<State>();
             if (st == null)
                 return;
@@ -390,7 +396,9 @@ namespace ShorelandsMods.Core.Areas
                 Audio.StopLoop(music.Voice, 0);
             if (weatherLoop != null)
                 Audio.StopLoop(weatherLoop.Voice, 0);
-            music = weatherLoop = null;
+            if (fireflyLoop != null)
+                Audio.StopLoop(fireflyLoop.Voice, 0);
+            music = weatherLoop = fireflyLoop = null;
             foreach (var r in retired)
                 Audio.Unload(r.Clip);
             retired.Clear();

@@ -40,4 +40,23 @@ namespace ShorelandsMods.Core
             sound?.SetWeather(now);
         }
     }
+
+    // The fireflies the server switches on and off for everyone; the first state seen is the baseline.
+    internal sealed class FireflyWatch
+    {
+        bool? last;
+
+        // now: whether they are out, null outside the world.
+        public void Next(ModHost host, bool? now)
+        {
+            var sound = host.Area<SoundArea>();
+            if (last != null && now != null && now != last)
+            {
+                sound?.Event(now.Value ? "fireflies_start" : "fireflies_stop");
+                host.Fire("OnFirefliesChanged", now.Value);
+            }
+            last = now;
+            sound?.SetFireflies(now == true);
+        }
+    }
 }
